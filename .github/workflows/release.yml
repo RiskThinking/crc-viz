@@ -1,0 +1,14 @@
+name: Release latest on matching git tag and package.json version
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - '!v*-*'
+      - '*\+*'
+      - '!*\+*-*'
+
+jobs:
+  release-latest:
+    uses: ./.github/workflows/release-template.yml
+    secrets: inherit

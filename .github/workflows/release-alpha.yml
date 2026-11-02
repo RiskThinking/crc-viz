@@ -1,0 +1,14 @@
+name: Release alpha on matching git tag and package.json version
+
+on:
+  push:
+    tags:
+      - 'v*-alpha.*'
+      - '*\+*-alpha.*'
+
+jobs:
+  release-alpha:
+    uses: ./.github/workflows/release-template.yml
+    with:
+      npm-tag: "alpha"
+    secrets: inherit
