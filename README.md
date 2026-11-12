@@ -25,4 +25,6 @@ Utilize the following steps in conjunction with the release GitHub Actions workf
 - Commit the version change with a message `version: bump to <new version>` or simply `version: <new version>`.
 - `git push` to persist the version change commit to its PR branch.
 - After the PR branch is merged to `main`, use GitHub Release from the remote repository to cut a release along with creating a git tag with the naming convention `v<new version>` (e.g. `v0.0.1` or `v0.0.1-alpha.0`).
+- Pushing the tag runs the [Release workflow](.github/workflows/release.yml), which publishes to npm using [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no token). Pre-release versions are published under their own dist-tag (`0.0.1-alpha.0` goes to `alpha`), stable versions to `latest`. The tag must match the `package.json` version.
+
 

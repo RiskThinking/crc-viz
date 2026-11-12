@@ -1,14 +1,79 @@
-name: Release latest on matching git tag and package.json version
+name: Release
 
+# Publishes to npm on a `v<version>` tag, using npm trusted publishing (OIDC):
+# no npm token is stored. Pre-releases (`v0.1.0-alpha.0`) go to the matching
+# dist-tag (`alpha`), everything else to `latest`.
 on:
   push:
     tags:
-      - 'v*'
-      - '!v*-*'
-      - '*\+*'
-      - '!*\+*-*'
+      - "v*"
+
+permissions:
+  contents: read
 
 jobs:
-  release-latest:
-    uses: ./.github/workflows/release-template.yml
-    secrets: inherit
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - run: npm ci
+
+      # `prepack` builds the library, so the tarball is exactly what is published.
+      - name: Pack
+        run: |
+          mkdir -p dist-pack
+          npm pack --pack-destination dist-pack
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: dist-pack/*.tgz
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          registry-url: https://registry.npmjs.org
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+          path: artifact
+
+      - name: Publish the tested tarball
+        run: |
+          set -euo pipefail
+          TARBALL="$(realpath artifact/*.tgz)"
+          NAME="$(tar -xOf "$TARBALL" package/package.json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
+          VERSION="$(tar -xOf "$TARBALL" package/package.json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+          PRIVATE="$(tar -xOf "$TARBALL" package/package.json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).private === true')"
+          TAG_VERSION="${GITHUB_REF#refs/tags/v}"
+
+          if [ "$NAME" != "@climateriskcommons/crc-viz" ] || [ "$PRIVATE" = "true" ]; then
+            echo "Unexpected package '$NAME' (private: $PRIVATE)"; exit 1
+          fi
+          if [ "$TAG_VERSION" != "$VERSION" ]; then
+            echo "Mismatch package version '$VERSION' and git tag '$TAG_VERSION'"; exit 1
+          fi
+
+          # 0.1.0-alpha.0 -> "alpha"; a plain version -> "latest".
+          DIST_TAG=latest
+          case "$VERSION" in
+            *-*) PRE="${VERSION#*-}"; DIST_TAG="${PRE%%.*}" ;;
+          esac
+
+          echo "Publishing $NAME@$VERSION with dist-tag '$DIST_TAG'"
+          npm publish "$TARBALL" --access public --tag "$DIST_TAG"
