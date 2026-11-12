@@ -4,6 +4,134 @@ A shared library of reusable data visualization components for Risk Thinking AI 
 
 Components are grouped by type, and consumers import only what they use, so unused code stays out of their bundles. Maps are available today; charts are planned next.
 
+## Maps
+
+```bash
+npm install @climateriskcommons/crc-viz
+```
+
+`react` and `react-dom` (18 or 19) are peer dependencies. The map is built for a Vite app that uses Tailwind CSS v4: it loads the MapLibre worker with Vite's `?worker&url` import, and its markup uses Tailwind classes. Add the tokens and tell Tailwind to scan the package in your main stylesheet:
+
+```css
+@import "tailwindcss";
+@import "@climateriskcommons/crc-viz/maps/tailwind-tokens.css";
+@source "../node_modules/@climateriskcommons/crc-viz/dist";
+```
+
+### Usage
+
+`CRCMap` is the map with the Settings control (base map, layer visibility and styles). Give it a parent with a height, because it fills its container.
+
+```tsx
+import { CRCMap } from "@climateriskcommons/crc-viz/maps";
+
+export function Example() {
+  return (
+    <div style={{ height: 600 }}>
+      <CRCMap
+        source="https://example.com/data.pmtiles"
+        layers={[{ id: "zcta", visKey: "AWATER10", title: "Water area", unit: "m²" }]}
+      />
+    </div>
+  );
+}
+```
+
+`CRCMapView` is the map alone. Its base map and layer edits are controlled by props, so you can drive it from your own controls. `useCRCMapState` holds that state: spread `viewProps` onto the map and call its setters from your UI.
+
+```tsx
+import { CRCMapView, useCRCMapState } from "@climateriskcommons/crc-viz/maps";
+
+const state = useCRCMapState("light");
+<CRCMapView source={file} {...state.viewProps} />;
+// state.setBaseMap("dark"), state.toggleLayer("zcta"), state.patchEdit("zcta", { name: "Water" })
+```
+
+### Props
+
+`CRCMap` accepts every `CRCMapView` prop except `baseMap`, `basemapVisible`, `edits` and `onLayersChange` (it manages those itself), plus the two it adds.
+
+#### `CRCMapView`
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `source` | `string \| File \| object` | required | The data to plot. A `.pmtiles` archive (https URL, `pmtiles://` URL, `File` or blob URL), a GeoJSON or JSON file (URL or `File`), or an already-parsed GeoJSON object or array of records. JSON records without geometry are placed by an H3 index field (`h3`, `hex_id`, ...) or by `lat` / `lon` fields. |
+| `format` | `"pmtiles" \| "geojson" \| "json"` | guessed | Force the format when it can't be guessed from the file name. |
+| `layers` | `({ id: string } & LayerStyle)[]` | none | Per-layer, per-field overrides, matched to the discovered layers by `id`. Unset fields keep their computed defaults. See [Layer style](#layer-style). |
+| `layerOrder` | `string[]` | polygon, h3, line, point | Layer ids in draw order, bottom to top. Layers not listed draw beneath the listed ones, in their inferred order. |
+| `bbox` | `[west, south, east, north]` | data bounds | In degrees. The view fits to it on load and whenever it changes. When omitted, the view fits to the archive's bounds, or to the extent of the loaded data if the archive has none. |
+| `basemapStyle` | `string \| StyleSpecification` | Carto Positron | MapLibre style (URL or style object) that replaces the Default and Light base maps. Pass an inline style to draw without a tile server. |
+| `crcData` | `boolean` | `true` | The data is CRC data. Tooltips show the horizon (year) and pathway as chips under the header, and risk value keys (`dcr_score`, `cvar_95`, `expected_impact`, or any key containing "risk") get the risk colours with an equal-interval legend. |
+| `uiStyle` | `"light" \| "dark"` | `"light"` | Legend and tooltip theme, used to pick the base map when `baseMap` isn't set. Otherwise the theme follows `baseMap`. |
+| `baseMap` | `"default" \| "light" \| "dark" \| "satellite"` | `"default"` (`"dark"` when `uiStyle` is `"dark"`) | Selected base map. |
+| `basemapVisible` | `boolean` | `true` | Whether the base map is drawn at all. |
+| `edits` | `Record<string, LayerEdit>` | `{}` | Per-layer edits (visibility, name, colours, ...) applied over the layers, keyed by layer id. See [Layer edits](#layer-edits). |
+| `onLayersChange` | `(layers: MapLayer[]) => void` | | Called with the resolved layers (discovered, merged with `layers`, edits applied) whenever they change. Use it to build your own layer controller. |
+| `height` | `number \| string` | `"100%"` | Height of the map. The default fills the container, which needs a height of its own. Pass a number (px) or any CSS length for a fixed size. |
+| `className` | `string` | | Class name for the outer element. |
+
+#### Added by `CRCMap`
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `controls` | `boolean` | `true` | Show the Settings control. |
+| `controlsPlacement` | `"above-right" \| "above-left" \| "overlay-top-right" \| "overlay-top-left"` | `"above-right"` | Where the Settings control sits. `above-*` puts it in a bar just above the map; `overlay-top-*` floats it over the map's upper corner. `height` covers the whole component, bar included. |
+
+#### Layer style
+
+Fields of each `layers` entry. Every field is optional, and unset fields fall back to the computed default.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Required. For PMTiles it is the `vector_layers[].id` (the MapLibre source layer). For GeoJSON and JSON it is one of `points`, `lines`, `polygons`, `hexagons`. |
+| `visKey` | `string` | Feature property driving a data-driven colour ramp. Omit for a flat `fillColor` / `strokeColor`. |
+| `colorScheme` | `string \| string[]` | Colours applied across the range of `visKey`. |
+| `min`, `max` | `number` | Range of the colour ramp. |
+| `legendScale` | `"linear" \| "equal-interval"` | `equal-interval` splits `[min, max]` into equal-width classes with one flat swatch per colour, in the legend and on the map. Default `linear`: a continuous ramp. |
+| `percent` | `boolean` | Values are 0–1 fractions, and legend labels show them as percentages. |
+| `unit` | `string` | Unit shown after the legend title and with tooltip values. |
+| `title` | `string` | Legend title shown below the ramp, before the unit. Defaults to `visKey`. |
+| `fillColor`, `fillOpacity` | `string`, `number` | Flat fill (polygon, hexagon) or point fill when `visKey` isn't set. |
+| `strokeColor`, `strokeWidth` | `string`, `number` | Outline (polygon, hexagon), stroke (point), or the line's own colour (line). |
+| `radius` | `number \| string` | Point layers only. A fixed pixel radius, or a feature property to scale by. |
+| `visible` | `boolean` | Show or hide the layer. |
+| `type` | `"heatmap" \| "symbol" \| "cluster" \| "fill-extrusion"` | How to render the layer, overriding its geometry default. Points: `heatmap`, `symbol` (text label from `labelKey`), `cluster` (GeoJSON and JSON only). Polygons and hexagons: `fill-extrusion` (height from `heightKey`). |
+| `countKey` | `string` | `cluster` layers whose features are already aggregated centroids: the property holding each one's asset count. The pins show it as their label and aren't clustered again. |
+| `labelKey` | `string` | `symbol` layers: property shown as the label. |
+| `heightKey` | `string` | `fill-extrusion` layers: property giving the height in metres. Defaults to `visKey`. |
+| `order` | `number` | Draw order, lower first (bottom). Defaults to the kind rank: polygon 0, hexagon 1, line 2, point 3. |
+| `tooltip` | `LayerTooltip \| false` | Hover tooltip content, or `false` to turn the tooltip off for this layer. |
+
+#### Layer tooltip
+
+| Field | Type | Description |
+|---|---|---|
+| `valueKeys` | `string[]` | Feature properties to list, in order. Defaults to every property. |
+| `keyAliases` | `Record<string, string>` | Display label per property key. |
+| `formatValues` | `Record<string, (value) => string \| number>` | Formatter per property key. Keys with a formatter render as metrics, and keys without one render in the footer. |
+| `swatchColours` | `Record<string, string>` | Swatch colour per metric key. |
+| `titleKey` | `string` | Property shown as the supertitle (the line above the title). When unset, the first property with "name" in its key is used. |
+| `title` | `string` | Fixed header title. Defaults to the hazard name inferred for the layer. |
+| `supertitle` | `string` | Fixed supertitle. Overrides the name field. |
+| `footerKeys` | `string[]` | Keys forced into the footer. |
+
+#### Layer edits
+
+What the Settings panel changes on one layer. `edits` is a record of these keyed by layer id, and every field is optional.
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` | Display name in the Layers and Settings lists. |
+| `fillMode` | `"none" \| "solid" \| "gradient"` | Fill mode (polygon, hexagon, point) or colour mode (line). |
+| `strokeMode` | `"none" \| "solid"` | Outline mode. |
+| `fillColor`, `strokeColor` | `string` | Flat colours. |
+| `strokeWidth` | `number` | Outline width. |
+| `visKey` | `string` | Field driving the "By key" fill. |
+| `metricLabel`, `metricUnit` | `string` | Legend and tooltip label for the "By key" field, and the unit shown after it. |
+| `schemeId`, `colorScheme` | `string`, `string[]` | The colour scheme and its colours. |
+| `radius` | `number \| string` | Point layers: fixed pixel radius, or a numeric field to scale by. |
+| `visible` | `boolean` | Show or hide the layer. |
+
 ## Development
 
 ```bash
