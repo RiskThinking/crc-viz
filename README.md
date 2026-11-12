@@ -1,6 +1,8 @@
-# rtai-viz
+# crc-viz
 
-One package. `maps/` is the first tree-shaken folder. `charts/` and `table/` come later.
+A shared library of reusable data visualization components for Risk Thinking AI products.
+
+Components are grouped by type, and consumers import only what they use, so unused code stays out of their bundles. Maps are available today; charts are planned next.
 
 ## Development
 
