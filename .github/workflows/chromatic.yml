@@ -30,7 +30,7 @@ jobs:
 
       - name: Publish to Chromatic
         id: chromatic-publish
-        uses: chromaui/action@latest
+        uses: chromaui/action@v18
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
@@ -45,17 +45,12 @@ jobs:
     if: github.event_name == 'pull_request' && needs.chromatic-deployment.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - env:
+      - id: preview-vars
+        env:
           STORYBOOK_URL_WITH_IFRAME: ${{ needs.chromatic-deployment.outputs.storybook-url }}
-        run: |
-          echo "STORYBOOK_URL=${STORYBOOK_URL_WITH_IFRAME/\/iframe\.html/}" >> $GITHUB_ENV
-          echo "SHA=$(git rev-parse $(cat $GITHUB_EVENT_PATH | jq -r .pull_request.head.sha))" >> $GITHUB_ENV
+        run: echo "storybook-url=${STORYBOOK_URL_WITH_IFRAME/\/iframe\.html/}" >> $GITHUB_OUTPUT
 
       - uses: marocchino/sticky-pull-request-comment@v2
         with:
           message: |
-            ### 📚 **[Storybook preview](${{ env.STORYBOOK_URL }})** _(updated to ${{ env.SHA }})_
+            ### 📚 **[Storybook preview](${{ steps.preview-vars.outputs.storybook-url }})** _(updated to ${{ github.event.pull_request.head.sha }})_
