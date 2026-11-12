@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "../src/maps/shared/tailwind-tokens.css";
+@source "../src/maps";
+@source "../stories";
+
+/* Match the Visual Eyes app shell: grayscale smoothing renders text thinner on macOS. */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fullscreen stories: give the map's parent a height so `height="100%"` fills the canvas. */
+html,
+body.sb-main-fullscreen,
+.sb-main-fullscreen #storybook-root {
+  height: 100%;
+}
+
+/* The map fills the canvas exactly; hide any sub-pixel overflow (seen as a scrollbar in Safari). */
+body.sb-main-fullscreen {
+  overflow: hidden;
+}
