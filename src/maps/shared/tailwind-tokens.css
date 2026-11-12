@@ -1,0 +1,77 @@
+/*
+ * Tailwind v4 tokens used by the shared map components.
+ * Consumers import this after `@import "tailwindcss"` and add a `@source`
+ * entry covering this package so its classes get generated.
+ */
+@theme {
+  --color-neutrals-light-gray: #e5e7eb;
+  --color-neutrals-mid-gray: #9e9fa2;
+  --color-neutrals-dark-gray: #595a5a;
+  --color-neutrals-darker-gray: #333;
+  --color-panel-dark: #465162;
+  --color-highlight: #cddffe;
+  --color-indicators-active-3: #2e5596;
+  --color-indicator-active-4: #163569;
+}
+
+@utility z-map-overlay {
+  z-index: 100;
+}
+
+@utility z-map-overlay-menu {
+  z-index: 110;
+}
+
+@utility z-tooltip {
+  z-index: 360;
+}
+
+@utility custom-scroll-bar__thin {
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: lightgray;
+    border-radius: 10px;
+  }
+}
+
+/*
+ * Attribution on the dark base map: match the dark overlay panels (legend,
+ * layer control) instead of MapLibre's default white box.
+ */
+[data-crc-ui-style="dark"] .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: color-mix(in srgb, var(--color-panel-dark) 90%, transparent);
+  backdrop-filter: blur(2px);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+  border-radius: 0 6px 0 0;
+  /* Interior-facing shadow, like the legend and settings panels. */
+  box-shadow: 3px -3px 8px -2px rgba(10, 15, 25, 0.5);
+}
+
+/* Light base map: same interior-facing shadow, softer. */
+[data-crc-ui-style="light"] .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  box-shadow: 1px -1px 4px -1px rgba(24, 0, 17, 0.14);
+}
+
+[data-crc-ui-style="dark"] .maplibregl-ctrl-attrib a {
+  color: #fff;
+}
+
+[data-crc-ui-style="dark"] .maplibregl-ctrl-attrib a:hover {
+  color: var(--color-highlight);
+}
+
+[data-crc-ui-style="dark"] .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+[data-crc-ui-style="dark"] .maplibregl-ctrl-attrib.maplibregl-compact-show,
+[data-crc-ui-style="dark"] .maplibregl-ctrl-attrib.mapboxgl-compact-show {
+  background-color: color-mix(in srgb, var(--color-panel-dark) 90%, transparent);
+}
