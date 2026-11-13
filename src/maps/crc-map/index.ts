@@ -10,6 +10,7 @@ export type {
   ControlsPlacement,
   CRCMapProps,
   CRCMapViewProps,
+  FieldInfo,
   MapLayer,
   MapLayerKind,
   MapLayerStyle,

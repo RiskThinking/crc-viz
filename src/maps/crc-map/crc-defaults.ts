@@ -16,7 +16,7 @@ import {
   MdWbSunny,
   MdWater,
 } from "react-icons/md";
-import type { LegendScaleKind, MapLayerStyle } from "./types";
+import type { FieldInfo, LegendScaleKind, MapLayerStyle } from "./types";
 
 /** Risk score ramps (moved from shared/theme). */
 const RISK_COLOURS = [
@@ -686,6 +686,15 @@ const COUNT_LABEL =
 export const isCountLabel = (...texts: (string | undefined)[]): boolean =>
   texts.some((t) => Boolean(t) && COUNT_LABEL.test(t as string));
 
+/** The unit declared for `key` in a layer's `fieldInfo` ("" = unitless), if any. */
+export function fieldUnit(
+  info: Record<string, FieldInfo> | undefined,
+  key: string | undefined,
+): string | undefined {
+  const unit = key ? info?.[key]?.unit : undefined;
+  return unit === undefined ? undefined : unit.trim();
+}
+
 /**
  * The unit to show for a layer, or undefined for a count. A unit that is
  * itself a count word ("hurricanes") is dropped, and so is the hazard table's
@@ -694,6 +703,7 @@ export const isCountLabel = (...texts: (string | undefined)[]): boolean =>
  */
 export function displayUnit(
   layer: {
+    fieldInfo?: Record<string, FieldInfo>;
     unit?: string;
     title?: string;
     visKey?: string;
@@ -702,6 +712,9 @@ export function displayUnit(
   },
   ...labels: (string | undefined)[]
 ): string | undefined {
+  // A unit declared for the key in `fieldInfo` is final: no guessing.
+  const declared = fieldUnit(layer.fieldInfo, layer.visKey);
+  if (declared !== undefined) return declared || undefined;
   const unit = layer.unit?.trim();
   if (!unit || isCountLabel(unit)) return undefined;
   const isCount = isCountLabel(
@@ -948,7 +961,10 @@ export function titleFromKey(key: string): string {
  * ("temperature_c", "water_level_m") gets the unit and family it implies, else
  * the default ramp; an unrecognised key gets nothing.
  */
-export function visKeyTitleUnit(key: string): {
+export function visKeyTitleUnit(
+  key: string,
+  fieldInfo?: Record<string, FieldInfo>,
+): {
   title?: string;
   unit?: string;
   colorScheme?: readonly string[];
@@ -956,27 +972,32 @@ export function visKeyTitleUnit(key: string): {
   const hazard = hazardFor(undefined, key);
   const family = familyFor(undefined, key);
   const split = unitFromKey(key);
-  const unit = isCountLabel(key)
-    ? undefined
-    : hazard?.unit ||
-      genericRuleFor(undefined, key)?.unit ||
-      split?.unit ||
-      undefined;
+  const declared = fieldUnit(fieldInfo, key);
+  const label = fieldInfo?.[key]?.label?.trim() || undefined;
+  const unit =
+    declared !== undefined
+      ? declared || undefined
+      : isCountLabel(key)
+        ? undefined
+        : hazard?.unit ||
+          genericRuleFor(undefined, key)?.unit ||
+          split?.unit ||
+          undefined;
   if (hazard) {
     return {
-      title: labelledKey(key),
+      title: label ?? labelledKey(key),
       unit,
       colorScheme: FAMILIES[hazard.family].colour,
     };
   }
   if (family || split) {
     return {
-      title: titleFromKey(key),
+      title: label ?? titleFromKey(key),
       unit,
       colorScheme: family ? FAMILIES[family].colour : HAZARD_COLOURS.default,
     };
   }
-  return {};
+  return declared !== undefined || label ? { title: label, unit } : {};
 }
 
 /** "wind_speed_p95" -> "Wind Speed P95". */

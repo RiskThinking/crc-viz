@@ -36,6 +36,14 @@ export const isEqualInterval = (scale?: LegendScaleKind): boolean =>
 
 export type MapLayerKind = "point" | "line" | "polygon" | "h3";
 
+/** Display metadata for one data field. */
+export type FieldInfo = {
+  /** Row label in the tooltip and legend title. */
+  label?: string;
+  /** Unit shown after values; "" for none. */
+  unit?: string;
+};
+
 /** Every field optional — unset fields fall back to the computed default. */
 export type MapLayerStyle = {
   /** Feature property driving a data-driven colour ramp. Omit for a flat fillColor/lineColor. */
@@ -96,6 +104,13 @@ export type MapLayer = MapLayerStyle & {
   kind: MapLayerKind;
   /** Field names found in the data for this layer, with their types. */
   fields?: Record<string, string>;
+  /**
+   * Label and unit per field key, e.g. `{ depth_m: { label: "Depth", unit: "m" } }`.
+   * Used before any unit is guessed from the hazard table or the key name, so a
+   * field that is not in the hazard's unit can say so. An empty `unit` means the
+   * field is unitless. For the layer's `visKey` it overrides `unit`.
+   */
+  fieldInfo?: Record<string, FieldInfo>;
   /** value_semantics for the layer, as written (e.g. "riverine flood depth"). */
   semantics?: string;
   /** Set when an id-like `visKey` was dropped: draw the flat `fillColor` instead. */
