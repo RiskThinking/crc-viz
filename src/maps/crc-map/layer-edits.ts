@@ -73,7 +73,7 @@ export function applyEdit(layer: MapLayer, edit?: LayerEdit): MapLayer {
       out.visKey = key;
       out.flatFill = undefined;
       if (key !== layer.visKey) {
-        const known = visKeyTitleUnit(key);
+        const known = visKeyTitleUnit(key, layer.fieldInfo);
         out.title = known.title;
         out.unit = known.unit;
         if (!edit.colorScheme && known.colorScheme) {
@@ -94,6 +94,11 @@ export function applyEdit(layer: MapLayer, edit?: LayerEdit): MapLayer {
       out.title = edit.metricLabel.trim() || undefined;
     if (edit.metricUnit !== undefined) {
       out.unit = edit.metricUnit.trim() || undefined;
+      // The edit outranks a unit declared in fieldInfo.
+      out.fieldInfo = {
+        ...out.fieldInfo,
+        [out.visKey]: { ...out.fieldInfo?.[out.visKey], unit: out.unit ?? "" },
+      };
       out.percent = out.unit ? false : out.percent;
     }
   }

@@ -61,6 +61,7 @@ import {
   hazardIconFor,
   humanise,
   displayUnit,
+  fieldUnit,
   labelledKey,
   percentileTitle,
 } from "./crc-defaults";
@@ -536,6 +537,7 @@ export default function CRCMapView({
     // The alias set in Settings wins.
     visKeyDefaults.aliases[visKey] =
       edits[hoverLayer.id]?.metricLabel?.trim() ||
+      hoverLayer.fieldInfo?.[visKey]?.label?.trim() ||
       dataAliases[visKey] ||
       (PERCENTILE_KEY.test(visKey)
         ? percentileTitle(visKey)
@@ -555,14 +557,18 @@ export default function CRCMapView({
   const hoverProps: Record<string, unknown> = { ...hover?.feature.properties };
   if (crcHex) {
     const hexUnit = displayUnit(crcHex);
-    const withUnit = (v: unknown) =>
-      `${formatCompact(v as number)}${hexUnit ? ` ${hexUnit}` : ""}`;
+    const withUnit = (v: unknown, key: string) => {
+      const declared = fieldUnit(crcHex.fieldInfo, key);
+      const u = declared !== undefined ? declared : hexUnit;
+      return `${formatCompact(v as number)}${u ? ` ${u}` : ""}`;
+    };
     for (const key of Object.keys(hoverProps)) {
       if (/^value_/i.test(key)) {
         visKeyDefaults.aliases[key] = PERCENTILE_KEY.test(key)
           ? percentileTitle(key)
           : humanise(key.replace(/^value_/i, ""));
-        if (key !== crcHex.visKey) hoverProps[key] = withUnit(hoverProps[key]);
+        if (key !== crcHex.visKey)
+          hoverProps[key] = withUnit(hoverProps[key], key);
       } else if (H3_KEY.test(key)) {
         visKeyDefaults.aliases[key] = "Hex ID";
       }
@@ -942,7 +948,9 @@ export default function CRCMapView({
           return (
             <div
               key={l.id}
-              className={mapOverlayPanelClass(uiStyle, { placement: "bottom-right" })}
+              className={mapOverlayPanelClass(uiStyle, {
+                placement: "bottom-right",
+              })}
               style={{
                 borderRadius: isLast ? "6px 0 0 0" : "6px 0 0 6px",
               }}
