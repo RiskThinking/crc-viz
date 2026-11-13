@@ -30,7 +30,7 @@ jobs:
           mkdir -p dist-pack
           npm pack --pack-destination dist-pack
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: npm-package
           path: dist-pack/*.tgz
@@ -43,9 +43,11 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # No checkout in this job (it publishes the built tarball), so there is no
+      # .nvmrc to read. Node 24 ships an npm new enough for trusted publishing.
       - uses: actions/setup-node@v7
         with:
-          node-version-file: ".nvmrc"
+          node-version: 24
           registry-url: https://registry.npmjs.org
 
       - uses: actions/download-artifact@v8
