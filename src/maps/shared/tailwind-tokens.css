@@ -40,23 +40,13 @@
 }
 
 /*
- * Attribution on the dark base map: match the dark overlay panels (legend,
- * layer control) instead of MapLibre's default white box.
+ * Attribution on the dark base map: MapLibre's default (light) box, with only
+ * the colours swapped, so its size, weight, radius and shape match the light one.
  */
 [data-crc-ui-style="dark"] .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background-color: color-mix(in srgb, var(--color-panel-dark) 90%, transparent);
   backdrop-filter: blur(2px);
   color: #fff;
-  font-size: 10px;
-  font-weight: 500;
-  border-radius: 0 6px 0 0;
-  /* Interior-facing shadow, like the legend and settings panels. */
-  box-shadow: 3px -3px 8px -2px rgba(10, 15, 25, 0.5);
-}
-
-/* Light base map: same interior-facing shadow, softer. */
-[data-crc-ui-style="light"] .maplibregl-ctrl.maplibregl-ctrl-attrib {
-  box-shadow: 1px -1px 4px -1px rgba(24, 0, 17, 0.14);
 }
 
 [data-crc-ui-style="dark"] .maplibregl-ctrl-attrib a {
