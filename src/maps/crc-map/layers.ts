@@ -6,6 +6,7 @@ import {
   labelledKey,
   percentRuleFor,
 } from "./crc-defaults";
+import { fillModeOf } from "./layer-edits";
 import type { MapLayer, MapLayerKind, MapLayerStyle } from "./types";
 
 /** Field names read as an H3 cell index. */
@@ -97,7 +98,10 @@ export function contrastPointColours(layers: MapLayer[]): MapLayer[] {
           ? [l.colorScheme]
           : [...(l.colorScheme ?? CLIMATE_RISK_COLOURS)];
       }
-      return l.flatFill && l.fillColor ? [l.fillColor] : [];
+      // Lines are drawn with their stroke, not the fill colour.
+      return l.kind !== "line" && fillModeOf(l) === "solid" && l.fillColor
+        ? [l.fillColor]
+        : [];
     })
     .map((c) => hsl(c))
     .filter((c) => c.s > 0.15 && !Number.isNaN(c.h)) // grays have no hue
@@ -171,6 +175,15 @@ export function mergeLayers(
     const merged: MapLayer = { ...layer };
     for (const [k, v] of Object.entries(o)) {
       if (v !== undefined) (merged as Record<string, unknown>)[k] = v;
+    }
+    // An explicit fillColor with no visKey asks for a solid fill; without
+    // flatFill the paint code would leave the geometry transparent.
+    if (
+      o.fillColor !== undefined &&
+      !merged.visKey &&
+      merged.flatFill === undefined
+    ) {
+      merged.flatFill = true;
     }
     // Cluster pins stay opaque unless the caller sets an opacity.
     if (merged.type === "cluster" && o.fillOpacity === undefined) {
