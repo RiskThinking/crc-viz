@@ -1,4 +1,4 @@
-export type BaseMapStyle = "default" | "light" | "dark" | "satellite";
+export type BaseMapStyle = "default" | "light" | "dark";
 
 /** Map overlay UI theme — aligned with `LegendStyle` in `legend.tsx`. */
 export type BaseMapUiStyle = "light" | "dark";
@@ -11,7 +11,7 @@ export type BaseMapOption = {
 };
 
 export const getBaseMapUiStyle = (mapStyle: BaseMapStyle): BaseMapUiStyle =>
-  mapStyle === "dark" || mapStyle === "satellite" ? "dark" : "light";
+  mapStyle === "dark" ? "dark" : "light";
 
 /** Hover tooltip style — inverted from overlay chrome for contrast with the basemap. */
 export const getBaseMapTooltipStyle = (
