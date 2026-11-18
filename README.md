@@ -63,7 +63,7 @@ const state = useCRCMapState("light");
 | `basemapStyle` | `string \| StyleSpecification` | Carto Positron | MapLibre style (URL or style object) that replaces the Default and Light base maps. Pass an inline style to draw without a tile server. |
 | `crcData` | `boolean` | `true` | The data is CRC data. Tooltips show the horizon (year) and pathway as chips under the header, and risk value keys (`dcr_score`, `cvar_95`, `expected_impact`, or any key containing "risk") get the risk colours with an equal-interval legend. |
 | `uiStyle` | `"light" \| "dark"` | `"light"` | Legend and tooltip theme, used to pick the base map when `baseMap` isn't set. Otherwise the theme follows `baseMap`. |
-| `baseMap` | `"default" \| "light" \| "dark" \| "satellite"` | `"default"` (`"dark"` when `uiStyle` is `"dark"`) | Selected base map. |
+| `baseMap` | `"default" \| "light" \| "dark"` | `"default"` (`"dark"` when `uiStyle` is `"dark"`) | Selected base map. |
 | `basemapVisible` | `boolean` | `true` | Whether the base map is drawn at all. |
 | `edits` | `Record<string, LayerEdit>` | `{}` | Per-layer edits (visibility, name, colours, ...) applied over the layers, keyed by layer id. See [Layer edits](#layer-edits). |
 | `onLayersChange` | `(layers: MapLayer[]) => void` | | Called with the resolved layers (discovered, merged with `layers`, edits applied) whenever they change. Use it to build your own layer controller. |
