@@ -8,6 +8,7 @@ import { CLIMATE_RISK_COLOURS } from "./crc-defaults";
 import { PIN_PREFIX, pinStops } from "./cluster-pins";
 import { LAYER_PROP } from "./data";
 import { DEFAULT_STROKE, usesSizeLegend } from "./layers";
+import { fillModeOf } from "./layer-edits";
 import { isEqualInterval, type MapLayer } from "./types";
 
 const NO_VALUE = -1e29;
@@ -133,10 +134,10 @@ export function buildMapLibreLayers(
   // Only a visKey colours a layer. Without one the fill is transparent and the
   // geometry shows through its outline (polygons, points) or stroke (lines).
   const sized = usesSizeLegend(layer);
-  const coloured = Boolean(ramp) || layer.flatFill === true || sized;
+  const solid = fillModeOf(layer) === "solid";
+  const coloured = Boolean(ramp) || solid || sized;
   const fill =
-    ramp ??
-    (layer.flatFill || sized ? (layer.fillColor ?? "#60a5fa") : "transparent");
+    ramp ?? (solid || sized ? (layer.fillColor ?? "#60a5fa") : "transparent");
   const fillOpacity = coloured ? (layer.fillOpacity ?? 0.7) : 0;
 
   // Clusters need a GeoJSON source; PMTiles layers draw as plain points.

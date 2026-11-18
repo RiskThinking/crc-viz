@@ -36,7 +36,7 @@ import {
 } from "./data";
 import { addPinImageHandler } from "./cluster-pins";
 import { h3ToHex } from "./h3";
-import { applyEdit, type LayerEdits } from "./layer-edits";
+import { applyEdit, fillModeOf, type LayerEdits } from "./layer-edits";
 import {
   H3_FIELD,
   HORIZON_KEY,
@@ -679,7 +679,7 @@ export default function CRCMapView({
     (hoverLayer.kind === "polygon" ||
       hoverLayer.kind === "h3" ||
       hoverLayer.kind === "point") &&
-    (hoverLayer.visKey || hoverLayer.flatFill)
+    fillModeOf(hoverLayer) !== "none"
       ? hoverLayer
       : undefined;
   const hazardIcon = filledLayer
@@ -711,7 +711,7 @@ export default function CRCMapView({
             isEqualInterval(swatchLayer.legendScale),
           )
         : null) ??
-      (swatchLayer.flatFill || !swatchLayer.visKey
+      (fillModeOf(swatchLayer) === "solid" || !swatchLayer.visKey
         ? swatchLayer.fillColor
         : undefined) ??
       (ramp ? ramp[Math.min(3, ramp.length - 1)] : undefined);

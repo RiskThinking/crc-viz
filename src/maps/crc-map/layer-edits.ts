@@ -128,7 +128,9 @@ export function layerAccent(layer: MapLayer): string {
       : layer.strokeColor || GENERIC_ACCENT;
   }
   if (layer.visKey) return ramp[Math.min(3, ramp.length - 1)] ?? GENERIC_ACCENT;
-  return layer.flatFill ? layer.fillColor || GENERIC_ACCENT : strokeOnly;
+  return fillModeOf(layer) === "solid"
+    ? layer.fillColor || GENERIC_ACCENT
+    : strokeOnly;
 }
 
 /** `#rrggbb` for `<input type="color">`; anything it cannot parse becomes black. */
