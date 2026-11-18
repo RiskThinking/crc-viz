@@ -36,6 +36,7 @@ export function h3ToPolygon(
 ): { type: "Polygon"; coordinates: number[][][] } | null {
   const hex = h3ToHex(raw);
   if (!hex || !isValidCell(hex)) return null;
-  const ring = cellToBoundary(hex, true); // [lng, lat] pairs
-  return { type: "Polygon", coordinates: [[...ring, ring[0]]] };
+  // GeoJSON format: [lng, lat] pairs, already a closed ring (first == last)
+  const ring = cellToBoundary(hex, true);
+  return { type: "Polygon", coordinates: [ring] };
 }
