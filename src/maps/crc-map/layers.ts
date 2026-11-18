@@ -10,7 +10,7 @@ import { fillModeOf } from "./layer-edits";
 import type { MapLayer, MapLayerKind, MapLayerStyle } from "./types";
 
 /** Field names read as an H3 cell index. */
-export const H3_FIELD = /^(h3|hex_id|cell_index|hex)(_?\d+)?$/i;
+export const H3_FIELD = /^(h3(_?(cell|index|id))?|hex_?id|cell_index|hex)(_?\d+)?(_id)?$/i;
 
 /** Property/meta names read as the tooltip's horizon and pathway chips. */
 export const HORIZON_KEY = /horizon|year/i;
