@@ -862,6 +862,13 @@ export const CRC_RISK_RULES: VisKeyRule[] = [
   },
 ];
 
+/** The CRC risk rule for a visKey (dcr_score, cvar_*, risk_score, ...), if any. */
+export function crcRiskRuleFor(
+  visKey: string | undefined,
+): VisKeyRule | undefined {
+  return visKey ? CRC_RISK_RULES.find((r) => r.match.test(visKey)) : undefined;
+}
+
 /** The 0–1 risk-score rule for a visKey (dcr_score, cvar_*, expected_impact), if any. */
 export function percentRuleFor(
   visKey: string | undefined,

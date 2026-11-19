@@ -1,6 +1,10 @@
 import { rgb } from "d3-color";
-import { CLIMATE_RISK_COLOURS, visKeyTitleUnit } from "./crc-defaults";
-import type { MapLayer } from "./types";
+import {
+  CLIMATE_RISK_COLOURS,
+  crcRiskRuleFor,
+  visKeyTitleUnit,
+} from "./crc-defaults";
+import type { LegendScaleKind, MapLayer } from "./types";
 
 export type FillMode = "none" | "solid" | "gradient";
 export type StrokeMode = "none" | "solid";
@@ -56,7 +60,12 @@ export const strokeModeOf = (layer: MapLayer): StrokeMode =>
   (layer.strokeWidth ?? 1) > 0 ? "solid" : "none";
 
 /** The layer with the panel's edits applied, ready to paint. */
-export function applyEdit(layer: MapLayer, edit?: LayerEdit): MapLayer {
+export function applyEdit(
+  layer: MapLayer,
+  edit?: LayerEdit,
+  crcData = true,
+  declaredScale?: LegendScaleKind,
+): MapLayer {
   if (!edit) return layer;
   const out: MapLayer = { ...layer };
   if (edit.visible !== undefined) out.visible = edit.visible;
@@ -82,6 +91,21 @@ export function applyEdit(layer: MapLayer, edit?: LayerEdit): MapLayer {
         out.percent = undefined;
         out.min = undefined;
         out.max = undefined;
+        out.legendScale = "linear";
+        // A CRC risk score (dcr_score, cvar_*, expected_impact, ...) keeps its
+        // own title, ramp and 0–100% equal-interval styling, as in the defaults.
+        const risk = crcData ? crcRiskRuleFor(key) : undefined;
+        if (risk) {
+          out.title = risk.title(key);
+          out.unit = risk.unit;
+          if (!edit.colorScheme) out.colorScheme = risk.colorScheme;
+          out.legendScale = risk.legendScale;
+          out.percent = risk.percent;
+          out.min = risk.min;
+          out.max = risk.max;
+        }
+        // A legend scale the layer sets itself (`layers` prop) outranks both.
+        if (declaredScale) out.legendScale = declaredScale;
       }
     }
   } else if (edit.fillMode) {

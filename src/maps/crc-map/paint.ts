@@ -239,6 +239,9 @@ export function buildMapLibreLayers(
         ...base,
         id: `${layer.id}-pin`,
         type: "symbol",
+        // Only pre-aggregated pins are filtered. MapLibre clusters have neither
+        // `__layer` nor the visKey, so the filter would hide them; their source
+        // already holds just this layer, and hover recovers the layer id from it.
         ...(layer.countKey && filter ? { filter } : {}),
         layout: {
           ...base.layout,
