@@ -948,7 +948,12 @@ export default function CRCMapView({
                         data={{
                           ...geo,
                           features: geo.features.filter(
-                            (f) => f.properties?.[LAYER_PROP] === l.id,
+                            (f) =>
+                              f.properties?.[LAYER_PROP] === l.id &&
+                              // Missing values must not be clustered: they
+                              // would inflate counts and drag the average.
+                              (!l.visKey ||
+                                hasNumericValue(f.properties?.[l.visKey])),
                           ),
                         }}
                       >
@@ -1143,4 +1148,11 @@ export default function CRCMapView({
       )}
     </div>
   );
+}
+
+/** Mirrors the paint filter: a missing or sentinel (-1e29) value is no value. */
+function hasNumericValue(v: unknown): boolean {
+  if (v == null || v === "") return false;
+  const n = Number(v);
+  return Number.isFinite(n) && n > -5e28;
 }

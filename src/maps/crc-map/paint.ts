@@ -243,14 +243,8 @@ export function buildMapLibreLayers(
         // Pre-aggregated pins use the shared filter. MapLibre clusters have
         // neither `__layer` nor the visKey, so it would hide them: their source
         // already holds just this layer (hover recovers the id from it), and
-        // only the missing-value check applies, to the unclustered points.
-        ...(layer.countKey
-          ? filter
-            ? { filter }
-            : {}
-          : hasValue
-            ? { filter: ["any", ["has", "point_count"], hasValue] }
-            : {}),
+        // points without a value are dropped before clustering.
+        ...(layer.countKey && filter ? { filter } : {}),
         layout: {
           ...base.layout,
           "icon-image": [
