@@ -121,13 +121,14 @@ export function buildMapLibreLayers(
       layer.id,
     ] as ExpressionSpecification);
   }
-  if (layer.visKey) {
-    conditions.push([
-      ">",
-      ["to-number", ["get", layer.visKey], NO_VALUE],
-      NO_VALUE / 2,
-    ] as ExpressionSpecification);
-  }
+  const hasValue = layer.visKey
+    ? ([
+        ">",
+        ["to-number", ["get", layer.visKey], NO_VALUE],
+        NO_VALUE / 2,
+      ] as ExpressionSpecification)
+    : undefined;
+  if (hasValue) conditions.push(hasValue);
   const filter = (
     conditions.length ? ["all", ...conditions] : undefined
   ) as FilterSpecification;
@@ -239,10 +240,17 @@ export function buildMapLibreLayers(
         ...base,
         id: `${layer.id}-pin`,
         type: "symbol",
-        // Only pre-aggregated pins are filtered. MapLibre clusters have neither
-        // `__layer` nor the visKey, so the filter would hide them; their source
-        // already holds just this layer, and hover recovers the layer id from it.
-        ...(layer.countKey && filter ? { filter } : {}),
+        // Pre-aggregated pins use the shared filter. MapLibre clusters have
+        // neither `__layer` nor the visKey, so it would hide them: their source
+        // already holds just this layer (hover recovers the id from it), and
+        // only the missing-value check applies, to the unclustered points.
+        ...(layer.countKey
+          ? filter
+            ? { filter }
+            : {}
+          : hasValue
+            ? { filter: ["any", ["has", "point_count"], hasValue] }
+            : {}),
         layout: {
           ...base.layout,
           "icon-image": [
