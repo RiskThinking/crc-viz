@@ -12,7 +12,7 @@ import MapGL, {
 } from "react-map-gl/maplibre";
 import { getBaseMapUiStyle, type BaseMapStyle } from "../shared/base-map";
 import { POSITRON_STYLE_URL, useVeloBasemap } from "../shared/velo-basemap";
-import { forgetArchive } from "../pmtiles-map/shared-archive";
+import { forgetArchive, stripScheme } from "../pmtiles-map/shared-archive";
 import { MapLoadingBar } from "../shared/map-loading-bar";
 import { MapOverlayTooltip } from "../shared/map-overlay-tooltip";
 import MapTooltip from "../shared/map-tooltip";
@@ -181,11 +181,14 @@ function parseAliases(raw: unknown): Record<string, string> {
 const sourceIdFor = (layerId: string, vector: boolean) =>
   vector ? `${SOURCE_ID}:${layerId}` : SOURCE_ID;
 const H3_KEY = H3_FIELD;
+const CLUSTER_SOURCE_PREFIX = `${SOURCE_ID}:cluster:`;
 
 /** Resolve a PMTiles source to a URL; a File becomes a blob URL that is revoked on change. */
 function useArchiveUrl(source: string | File | null): string {
+  // Always a bare URL: a `pmtiles://` prefix on the input is dropped here, since
+  // the map source and the shared archive cache each add or expect it themselves.
   const [url, setUrl] = useState(() =>
-    typeof source === "string" ? source : "",
+    typeof source === "string" ? stripScheme(source) : "",
   );
   useEffect(() => {
     if (source === null) {
@@ -193,7 +196,7 @@ function useArchiveUrl(source: string | File | null): string {
       return;
     }
     if (typeof source === "string") {
-      setUrl(source);
+      setUrl(stripScheme(source));
       return;
     }
     const blobUrl = URL.createObjectURL(source);
@@ -358,7 +361,14 @@ export default function CRCMapView({
       sortLayers(
         mergeLayers(contrastPointColours(discovered), overrides, crcData),
         layerOrder,
-      ).map((l) => applyEdit(l, edits[l.id])),
+      ).map((l) =>
+        applyEdit(
+          l,
+          edits[l.id],
+          crcData,
+          overrides?.find((o) => o.id === l.id)?.legendScale,
+        ),
+      ),
     [discovered, overrides, layerOrder, crcData, edits],
   );
 
@@ -854,7 +864,12 @@ export default function CRCMapView({
                     feature: f,
                     layerId:
                       f.sourceLayer ??
-                      (f.properties?.[LAYER_PROP] as string | undefined),
+                      (f.properties?.[LAYER_PROP] as string | undefined) ??
+                      // MapLibre-aggregated clusters carry neither; the layer id
+                      // is the tail of their per-layer cluster source id.
+                      (f.source.startsWith(CLUSTER_SOURCE_PREFIX)
+                        ? f.source.slice(CLUSTER_SOURCE_PREFIX.length)
+                        : undefined),
                   }
                 : null,
             );
