@@ -12,6 +12,7 @@ import MapGL, {
 } from "react-map-gl/maplibre";
 import { getBaseMapUiStyle, type BaseMapStyle } from "../shared/base-map";
 import { POSITRON_STYLE_URL, useVeloBasemap } from "../shared/velo-basemap";
+import { MapLoadingBar } from "../shared/map-loading-bar";
 import { MapOverlayTooltip } from "../shared/map-overlay-tooltip";
 import MapTooltip from "../shared/map-tooltip";
 import MapLegend, { legendHighlightValue } from "../shared/legend";
@@ -261,6 +262,10 @@ export default function CRCMapView({
   const [discovered, setDiscovered] = useState<MapLayer[]>([]);
   const [geo, setGeo] = useState<FeatureCollection | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // True until the layers are resolved (archive metadata, or JSON read and parsed).
+  const [discovering, setDiscovering] = useState(true);
+  // True from the first tile request of the data sources until the map is idle.
+  const [tilesLoading, setTilesLoading] = useState(false);
   const [range, setRange] = useState<
     Record<string, { min: number; max: number }>
   >({});
@@ -287,6 +292,8 @@ export default function CRCMapView({
     setRange({});
     setHover(null);
     setError(null);
+    setDiscovering(true);
+    setTilesLoading(false);
   }
 
   useEffect(() => {
@@ -295,9 +302,18 @@ export default function CRCMapView({
     if (!url) return;
     let cancelled = false;
     setError(null);
+    setDiscovering(true);
     archiveToLayers(url, crcData)
-      .then((l) => !cancelled && setDiscovered(l))
-      .catch((e) => !cancelled && setError(String(e?.message ?? e)));
+      .then((l) => {
+        if (cancelled) return;
+        setDiscovered(l);
+        setDiscovering(false);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setError(String(e?.message ?? e));
+        setDiscovering(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -308,6 +324,7 @@ export default function CRCMapView({
     if (mode !== "data") return;
     let cancelled = false;
     setError(null);
+    setDiscovering(true);
     readJson(source)
       .then((json) => {
         const { fc, layers: found } = featuresToLayers(
@@ -317,8 +334,13 @@ export default function CRCMapView({
         if (cancelled) return;
         setGeo(fc);
         setDiscovered(found);
+        setDiscovering(false);
       })
-      .catch((e) => !cancelled && setError(String(e?.message ?? e)));
+      .catch((e) => {
+        if (cancelled) return;
+        setError(String(e?.message ?? e));
+        setDiscovering(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -758,21 +780,6 @@ export default function CRCMapView({
     )
     .sort((a, b) => LEGEND_ORDER[a.kind] - LEGEND_ORDER[b.kind]);
 
-  // Debug: log what the tooltip shows for the hovered feature.
-  useEffect(() => {
-    if (!hover) return;
-    console.log("[crc-map] tooltip", {
-      layer: hover.layerId,
-      title: hazardTitle,
-      supertitle: superTitleText,
-      horizon: horizonChip,
-      pathway: pathwayChip,
-      coordinates: pointCoordinates,
-      properties: hoverProps,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hover?.feature, hover?.layerId]);
-
   return (
     <div
       ref={containerRef}
@@ -814,11 +821,17 @@ export default function CRCMapView({
           }
           interactiveLayerIds={interactive}
           onMoveEnd={recomputeRange}
+          onIdle={() => {
+            setTilesLoading(false);
+            // Once per settled draw, not once per tile: each call queries every
+            // rendered feature.
+            recomputeRange();
+          }}
           onSourceData={(e) => {
-            if (e.sourceId.startsWith(SOURCE_ID) && e.isSourceLoaded) {
-              if (needsDataExtentRef.current) fitToDataExtent();
-              recomputeRange();
-            }
+            if (!e.sourceId.startsWith(SOURCE_ID)) return;
+            // Data tiles in flight (first load, pan, zoom); `onIdle` clears it.
+            if (!e.isSourceLoaded) setTilesLoading(true);
+            else if (needsDataExtentRef.current) fitToDataExtent();
           }}
           onMouseMove={(e) => {
             // The pointer is over a legend/control drawn above the map: features
@@ -1036,6 +1049,10 @@ export default function CRCMapView({
           );
         })}
       </div>
+      <MapLoadingBar
+        loading={!error && (discovering || tilesLoading)}
+        uiStyle={uiStyle}
+      />
       <MapOverlayTooltip uiStyle={uiStyle} />
 
       {hover && hoverTooltip && containerRef.current && (
