@@ -1,6 +1,6 @@
 import { addProtocol, removeProtocol } from "maplibre-gl";
 import { useEffect, useState } from "react";
-import { Protocol } from "pmtiles";
+import { protocol } from "./shared-archive";
 
 // The `pmtiles` scheme is global to MapLibre, so it is registered once and
 // shared by every map; it is only removed when the last user unmounts.
@@ -8,7 +8,6 @@ let refCount = 0;
 
 function acquireProtocol() {
   if (refCount++ === 0) {
-    const protocol = new Protocol();
     addProtocol("pmtiles", protocol.tile);
   }
 }

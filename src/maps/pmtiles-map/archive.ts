@@ -1,6 +1,7 @@
 import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
-import { PMTiles } from "pmtiles";
+import type { PMTiles } from "pmtiles";
+import { getArchive } from "./shared-archive";
 import { defaultVisStyle } from "../crc-map/crc-defaults";
 import {
   H3_FIELD,
@@ -38,62 +39,73 @@ function lonLatToTile(lon: number, lat: number, z: number) {
   };
 }
 
-/** Geometry kind per layer id, sampled from one tile near the archive centre. */
-async function sampleGeometry(
-  archive: PMTiles,
-): Promise<Map<string, MapLayerKind>> {
-  const kinds = new Map<string, MapLayerKind>();
-  const header = await archive.getHeader();
-  const zooms = [header.minZoom, Math.min(header.maxZoom, header.minZoom + 2)];
-  for (const z of zooms) {
-    const { x, y } = lonLatToTile(header.centerLon, header.centerLat, z);
-    const tile = await archive.getZxy(z, x, y);
-    if (!tile) continue;
-    const vt = new VectorTile(
-      new PbfReader(await gunzip(new Uint8Array(tile.data))),
-    );
-    for (const [id, layer] of Object.entries(vt.layers)) {
-      if (kinds.has(id) || layer.length === 0) continue;
-      const type = layer.feature(0).type; // 1 point, 2 line, 3 polygon
-      kinds.set(id, type === 1 ? "point" : type === 2 ? "line" : "polygon");
+type Header = {
+  minZoom: number;
+  maxZoom: number;
+  centerLon: number;
+  centerLat: number;
+};
+
+/**
+ * Decoded archive-centre tile per zoom, fetched at most once. The sampling
+ * below shares them: before, the same tile was fetched and decoded up to three
+ * times, one zoom after another.
+ */
+function centreTiles(archive: PMTiles, header: Header) {
+  const cache = new Map<number, Promise<VectorTile | null>>();
+  return (z: number): Promise<VectorTile | null> => {
+    let hit = cache.get(z);
+    if (!hit) {
+      const { x, y } = lonLatToTile(header.centerLon, header.centerLat, z);
+      hit = archive
+        .getZxy(z, x, y)
+        .then(async (tile) =>
+          tile
+            ? new VectorTile(
+                new PbfReader(await gunzip(new Uint8Array(tile.data))),
+              )
+            : null,
+        )
+        .catch(() => null);
+      cache.set(z, hit);
     }
-    if (kinds.size) break;
-  }
-  return kinds;
+    return hit;
+  };
 }
 
 /**
- * Highest zoom at which each layer actually has features in the tile at the
- * archive centre. TileJSON often declares the archive-wide max zoom for every
- * layer even when a layer (e.g. province polygons) stops at a coarser zoom;
- * past that zoom the layer must be overzoomed rather than requested.
+ * Geometry kind and highest populated zoom per layer, from the archive-centre
+ * tiles. TileJSON often declares the archive-wide max zoom for every layer even
+ * when a layer (e.g. province polygons) stops at a coarser zoom; past that zoom
+ * the layer must be overzoomed rather than requested.
+ *
+ * Walks down from the max zoom and stops once every layer has been seen. High
+ * zooms are the small tiles; the coarse ones can be over a megabyte, so they
+ * are only fetched for layers that are still missing.
  */
-async function sampleMaxZoom(
-  archive: PMTiles,
-  header: {
-    minZoom: number;
-    maxZoom: number;
-    centerLon: number;
-    centerLat: number;
-  },
-): Promise<Map<string, number>> {
-  const found = new Map<string, number>();
+async function sampleLayers(
+  tileAt: (z: number) => Promise<VectorTile | null>,
+  header: Header,
+  expected: string[],
+): Promise<{ kinds: Map<string, MapLayerKind>; maxZoom: Map<string, number> }> {
+  const kinds = new Map<string, MapLayerKind>();
+  const maxZoom = new Map<string, number>();
   for (
     let z = Math.floor(header.maxZoom);
     z >= Math.ceil(header.minZoom);
     z--
   ) {
-    const { x, y } = lonLatToTile(header.centerLon, header.centerLat, z);
-    const tile = await archive.getZxy(z, x, y);
-    if (!tile) continue;
-    const vt = new VectorTile(
-      new PbfReader(await gunzip(new Uint8Array(tile.data))),
-    );
+    const vt = await tileAt(z);
+    if (!vt) continue;
     for (const [id, layer] of Object.entries(vt.layers)) {
-      if (layer.length > 0 && !found.has(id)) found.set(id, z);
+      if (layer.length === 0 || maxZoom.has(id)) continue;
+      maxZoom.set(id, z);
+      const type = layer.feature(0).type; // 1 point, 2 line, 3 polygon
+      kinds.set(id, type === 1 ? "point" : type === 2 ? "line" : "polygon");
     }
+    if (expected.every((id) => maxZoom.has(id))) break;
   }
-  return found;
+  return { kinds, maxZoom };
 }
 
 /**
@@ -102,18 +114,13 @@ async function sampleMaxZoom(
  * value means larger features (provinces > hexagons > buildings).
  */
 async function sampleFeatureAreas(
-  archive: PMTiles,
-  header: { centerLon: number; centerLat: number },
+  tileAt: (z: number) => Promise<VectorTile | null>,
   z: number,
   ids: Set<string>,
 ): Promise<Map<string, number>> {
   const areas = new Map<string, number>();
-  const { x, y } = lonLatToTile(header.centerLon, header.centerLat, z);
-  const tile = await archive.getZxy(z, x, y);
-  if (!tile) return areas;
-  const vt = new VectorTile(
-    new PbfReader(await gunzip(new Uint8Array(tile.data))),
-  );
+  const vt = await tileAt(z);
+  if (!vt) return areas;
   for (const [id, layer] of Object.entries(vt.layers)) {
     if (!ids.has(id) || layer.length === 0) continue;
     const n = Math.min(layer.length, 200);
@@ -143,17 +150,20 @@ export async function archiveToLayers(
   source: string,
   crcData = true,
 ): Promise<MapLayer[]> {
-  const url = source.replace(/^pmtiles:\/\//, "");
-  const archive = new PMTiles(url);
-  const meta = (await archive.getMetadata()) as {
-    vector_layers?: VectorLayerMeta[];
-  };
-  const geometry = await sampleGeometry(archive).catch(() => new Map());
-  const sampledMaxZoom = await sampleMaxZoom(
-    archive,
-    await archive.getHeader(),
-  ).catch(() => new Map<string, number>());
-  const header = await archive.getHeader();
+  const archive = getArchive(source);
+  const [meta, header] = await Promise.all([
+    archive.getMetadata() as Promise<{ vector_layers?: VectorLayerMeta[] }>,
+    archive.getHeader(),
+  ]);
+  const tileAt = centreTiles(archive, header);
+  const { kinds: geometry, maxZoom: sampledMaxZoom } = await sampleLayers(
+    tileAt,
+    header,
+    (meta.vector_layers ?? []).map((vl) => vl.id),
+  ).catch(() => ({
+    kinds: new Map<string, MapLayerKind>(),
+    maxZoom: new Map<string, number>(),
+  }));
   const layers = (meta.vector_layers ?? []).map((vl) => {
     const fields = vl.fields ?? {};
     const sampled: MapLayerKind = geometry.get(vl.id) ?? "polygon";
@@ -190,8 +200,7 @@ export async function archiveToLayers(
   const zooms = areaLayers.map((l) => sampledMaxZoom.get(l.id));
   if (areaLayers.length > 1 && zooms.every((z) => z !== undefined)) {
     const areas = await sampleFeatureAreas(
-      archive,
-      header,
+      tileAt,
       Math.min(...(zooms as number[])),
       new Set(areaLayers.map((l) => l.id)),
     ).catch(() => new Map<string, number>());
@@ -215,7 +224,7 @@ export async function archiveBounds(source: string): Promise<{
   bounds: [number, number, number, number];
   maxZoom: number;
 } | null> {
-  const h = await new PMTiles(source.replace(/^pmtiles:\/\//, "")).getHeader();
+  const h = await getArchive(source).getHeader();
   const bounds = [h.minLon, h.minLat, h.maxLon, h.maxLat] as [
     number,
     number,
