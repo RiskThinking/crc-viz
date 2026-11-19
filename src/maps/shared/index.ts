@@ -7,6 +7,7 @@ export {
   type LegendStyle,
   legendHighlightValue,
 } from "./legend";
+export { MapLoadingBar, useDelayedFlag } from "./map-loading-bar";
 export { MapOverlayTooltip } from "./map-overlay-tooltip";
 export { default as MapTooltip } from "./map-tooltip";
 export {
