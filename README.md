@@ -90,7 +90,7 @@ Fields of each `layers` entry. Every field is optional, and unset fields fall ba
 | `legendScale` | `"linear" \| "equal-interval"` | `equal-interval` splits `[min, max]` into equal-width classes with one flat swatch per colour, in the legend and on the map. Default `linear`: a continuous ramp. |
 | `percent` | `boolean` | Values are 0–1 fractions, and legend labels show them as percentages. |
 | `unit` | `string` | Unit shown after the legend title and with tooltip values. |
-| `fieldInfo` | `Record<string, { label?: string; unit?: string }>` | Label and unit per field key. Checked before any unit is guessed from the hazard table or the key name, and overrides `unit` for the `visKey`. Use `unit: ""` for a unitless field. |
+| `fieldInfo` | `Record<string, { label?: string; unit?: string; legendScale?: "linear" \| "equal-interval" }>` | Label, unit and legend scale per field key; a field's `legendScale` applies when it is the `visKey` and overrides the layer's `legendScale`. Checked before any unit is guessed from the hazard table or the key name, and overrides `unit` for the `visKey`. Use `unit: ""` for a unitless field. |
 | `title` | `string` | Legend title shown below the ramp, before the unit. Defaults to `visKey`. |
 | `fillColor`, `fillOpacity` | `string`, `number` | Flat fill (polygon, hexagon) or point fill when `visKey` isn't set. |
 | `strokeColor`, `strokeWidth` | `string`, `number` | Outline (polygon, hexagon), stroke (point), or the line's own colour (line). |

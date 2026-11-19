@@ -67,7 +67,12 @@ import {
   labelledKey,
   percentileTitle,
 } from "./crc-defaults";
-import { isEqualInterval, type MapLayer, type CRCMapViewProps } from "./types";
+import {
+  isEqualInterval,
+  legendScaleOf,
+  type MapLayer,
+  type CRCMapViewProps,
+} from "./types";
 
 export { h3ToHex };
 
@@ -745,7 +750,7 @@ export default function CRCMapView({
             extent.min,
             extent.max,
             ramp,
-            isEqualInterval(swatchLayer.legendScale),
+            isEqualInterval(legendScaleOf(swatchLayer)),
           )
         : null) ??
       (fillModeOf(swatchLayer) === "solid" || !swatchLayer.visKey
@@ -1041,10 +1046,12 @@ export default function CRCMapView({
                       legendPosition="inline"
                       mountOverlayTooltip={false}
                       scale={
-                        isEqualInterval(l.legendScale) ? "quantile" : "linear"
+                        isEqualInterval(legendScaleOf(l))
+                          ? "quantile"
+                          : "linear"
                       }
                       legendInterval={
-                        isEqualInterval(l.legendScale) ? 2 : legendInterval
+                        isEqualInterval(legendScaleOf(l)) ? 2 : legendInterval
                       }
                       highlightValue={
                         hover?.layerId === l.id && l.visKey

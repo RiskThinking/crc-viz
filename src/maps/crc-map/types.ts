@@ -34,6 +34,18 @@ export type LegendScaleKind = "linear" | "equal-interval";
 export const isEqualInterval = (scale?: LegendScaleKind): boolean =>
   scale === "equal-interval";
 
+/**
+ * The scale in effect for a layer: the one set for its `visKey` in `fieldInfo`,
+ * else the layer's own `legendScale` (unset means linear).
+ */
+export const legendScaleOf = (layer: {
+  visKey?: string;
+  legendScale?: LegendScaleKind;
+  fieldInfo?: Record<string, { legendScale?: LegendScaleKind }>;
+}): LegendScaleKind | undefined =>
+  (layer.visKey ? layer.fieldInfo?.[layer.visKey]?.legendScale : undefined) ??
+  layer.legendScale;
+
 export type MapLayerKind = "point" | "line" | "polygon" | "h3";
 
 /** Display metadata for one data field. */
@@ -42,6 +54,8 @@ export type FieldInfo = {
   label?: string;
   /** Unit shown after values; "" for none. */
   unit?: string;
+  /** Legend and fill scale when this field is the layer's `visKey`; overrides the layer's `legendScale`. */
+  legendScale?: LegendScaleKind;
 };
 
 /** Every field optional — unset fields fall back to the computed default. */

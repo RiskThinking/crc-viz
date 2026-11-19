@@ -9,7 +9,7 @@ import { PIN_PREFIX, pinStops } from "./cluster-pins";
 import { LAYER_PROP } from "./data";
 import { DEFAULT_STROKE, usesSizeLegend } from "./layers";
 import { fillModeOf } from "./layer-edits";
-import { isEqualInterval, type MapLayer } from "./types";
+import { isEqualInterval, legendScaleOf, type MapLayer } from "./types";
 
 const NO_VALUE = -1e29;
 
@@ -101,7 +101,7 @@ export function buildMapLibreLayers(
   const colours = layerColours(layer);
   const ramp =
     layer.visKey && colours && range
-      ? (isEqualInterval(layer.legendScale) ? colourSteps : colourRamp)(
+      ? (isEqualInterval(legendScaleOf(layer)) ? colourSteps : colourRamp)(
           layer.visKey,
           colours,
           range.min,
