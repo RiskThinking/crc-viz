@@ -12,6 +12,7 @@ import MapGL, {
 } from "react-map-gl/maplibre";
 import { getBaseMapUiStyle, type BaseMapStyle } from "../shared/base-map";
 import { POSITRON_STYLE_URL, useVeloBasemap } from "../shared/velo-basemap";
+import { forgetArchive } from "../pmtiles-map/shared-archive";
 import { MapLoadingBar } from "../shared/map-loading-bar";
 import { MapOverlayTooltip } from "../shared/map-overlay-tooltip";
 import MapTooltip from "../shared/map-tooltip";
@@ -197,7 +198,11 @@ function useArchiveUrl(source: string | File | null): string {
     }
     const blobUrl = URL.createObjectURL(source);
     setUrl(blobUrl);
-    return () => URL.revokeObjectURL(blobUrl);
+    return () => {
+      // Drop the cached archive and its protocol entry with the blob URL.
+      forgetArchive(blobUrl);
+      URL.revokeObjectURL(blobUrl);
+    };
   }, [source]);
   return url;
 }
