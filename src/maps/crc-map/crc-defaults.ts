@@ -929,6 +929,35 @@ const UNIT_SUFFIXES = [...UNIT_BY_SUFFIX.keys()].sort(
   (a, b) => b.length - a.length,
 );
 
+const UNIT_WORD = new RegExp(
+  `(?:^|[^a-z0-9])(${UNIT_SUFFIXES.filter((u) => u.length > 1)
+    .map((u) => u.replace(/[^a-z0-9]/g, "[^a-z0-9]?"))
+    .join("|")})(?=$|[^a-z0-9])`,
+  "i",
+);
+
+/**
+ * A unit named anywhere in the given texts (field key, layer id, file name):
+ * "frost_days_p50" -> "days", "x_mm_y" -> "mm". The first text that names one
+ * wins. Single-letter units (m, K, c) only count as a key suffix, see
+ * `unitFromKey`; elsewhere they are too ambiguous.
+ */
+export function inferUnit(
+  ...texts: (string | undefined)[]
+): string | undefined {
+  for (const text of texts) {
+    if (!text) continue;
+    const suffix = unitFromKey(text)?.unit;
+    if (suffix) return suffix;
+    const word = UNIT_WORD.exec(text)?.[1]
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_");
+    const unit = word ? UNIT_BY_SUFFIX.get(word) : undefined;
+    if (unit) return unit;
+  }
+  return undefined;
+}
+
 /**
  * Splits a unit off the end of a field key: "water_level_m" ->
  * { base: "water_level", unit: "m" }, "temp_degc" -> unit "℃". Only a suffix
@@ -971,16 +1000,23 @@ export function titleFromKey(key: string): string {
 export function visKeyTitleUnit(
   key: string,
   fieldInfo?: Record<string, FieldInfo>,
+  hints: (string | undefined)[] = [],
 ): {
   title?: string;
   unit?: string;
   colorScheme?: readonly string[];
 } {
-  const hazard = hazardFor(undefined, key);
-  const family = familyFor(undefined, key);
+  const keyHazard = hazardFor(undefined, key);
+  // The key says nothing about a hazard: the layer id / file name may.
+  const hintHazard = keyHazard
+    ? undefined
+    : hints.map((h) => (h ? hazardFor(undefined, h) : undefined)).find(Boolean);
+  const hazard = keyHazard ?? hintHazard;
+  const family = familyFor(undefined, key) ?? hazard?.family;
   const split = unitFromKey(key);
   const declared = fieldUnit(fieldInfo, key);
   const label = fieldInfo?.[key]?.label?.trim() || undefined;
+  const inferred = inferUnit(key, ...hints);
   const unit =
     declared !== undefined
       ? declared || undefined
@@ -989,15 +1025,16 @@ export function visKeyTitleUnit(
         : hazard?.unit ||
           genericRuleFor(undefined, key)?.unit ||
           split?.unit ||
+          inferred ||
           undefined;
   if (hazard) {
     return {
-      title: label ?? labelledKey(key),
+      title: label ?? (hintHazard ? hintHazard.label : labelledKey(key)),
       unit,
       colorScheme: FAMILIES[hazard.family].colour,
     };
   }
-  if (family || split) {
+  if (family || split || inferred) {
     return {
       title: label ?? titleFromKey(key),
       unit,
@@ -1047,6 +1084,7 @@ export function defaultVisStyle(
   fields: Record<string, string>,
   isIdKey: (key: string) => boolean,
   crcData = true,
+  hints: (string | undefined)[] = [],
 ): MapLayerStyle {
   const numeric = Object.entries(fields)
     .filter(([key, type]) => isNumeric(type) && !isIdKey(key))
@@ -1112,15 +1150,74 @@ export function defaultVisStyle(
       }
     }
   };
+  // Field names say nothing, but the layer's id or the file's name may name a
+  // hazard ("rflood_rp50", "global_frost_days_building_points.pmtiles"):
+  // colour and unit come from that hazard, the field is the first numeric one.
+  // The first hint that names a hazard wins.
+  const byHint = (): MapLayerStyle | undefined => {
+    if (numeric.length === 0) return undefined;
+    const visKey = numeric[0];
+    for (const hint of hints) {
+      const hazard = hint ? hazardFor(undefined, hint) : undefined;
+      const family = hint ? familyFor(undefined, hint) : undefined;
+      if (hazard && family) {
+        // A count (building_count) is not the hazard's measurement: no unit,
+        // and it keeps its own title; the hazard still sets the colours.
+        const isCount = isCountLabel(visKey);
+        return {
+          visKey,
+          title: isCount ? titleFromKey(visKey) : hazard.label,
+          // The hazard's unit; else one named by the key or a hint.
+          unit: isCount
+            ? undefined
+            : hazard.unit || inferUnit(visKey, ...hints),
+          colorScheme: FAMILIES[family].colour,
+        };
+      }
+    }
+    // No hazard, but a hint or the key may still name a unit ("..._days_...").
+    const unit = inferUnit(visKey, ...hints);
+    return unit
+      ? {
+          visKey,
+          title: titleFromKey(visKey),
+          unit,
+          colorScheme: HAZARD_COLOURS.default,
+        }
+      : undefined;
+  };
   // Risk scores first, then known hazards, then the generic value/depth/score
-  // rules, then any field ending in a unit.
+  // rules, then any field ending in a unit, then the layer id / file name hints.
   return (
     (crcData ? byRule(CRC_RISK_RULES) : undefined) ??
     byHazard() ??
     byRule([valueRule, depthRule, percentileRule, ...scoreRules]) ??
     byUnitSuffix() ??
+    byHint() ??
     {}
   );
+}
+
+/**
+ * Last resort when no rule fits: the first numeric field (id-like keys aside),
+ * default colours.
+ */
+export function firstNumericStyle(
+  fields: Record<string, string>,
+  isIdKey: (key: string) => boolean,
+  hints: (string | undefined)[] = [],
+): MapLayerStyle {
+  const visKey = Object.entries(fields).find(
+    ([key, type]) => isNumeric(type) && !isIdKey(key),
+  )?.[0];
+  return visKey
+    ? {
+        visKey,
+        title: titleFromKey(visKey),
+        unit: inferUnit(visKey, ...hints),
+        colorScheme: HAZARD_COLOURS.default,
+      }
+    : {};
 }
 
 /**

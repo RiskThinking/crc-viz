@@ -127,6 +127,12 @@ export type MapLayer = MapLayerStyle & {
   fieldInfo?: Record<string, FieldInfo>;
   /** value_semantics for the layer, as written (e.g. "riverine flood depth"). */
   semantics?: string;
+  /**
+   * Names that hint at the hazard and unit when a field key does not (the
+   * PMTiles layer id and file name, e.g. "global_frost_days_building_points").
+   * Set by discovery; used when the value key is changed in Settings.
+   */
+  nameHints?: string[];
   /** Set when an id-like `visKey` was dropped: draw the flat `fillColor` instead. */
   flatFill?: boolean;
   /**
@@ -189,6 +195,11 @@ export type CRCMapViewProps = {
    * applied) whenever they change. Build a custom layer controller from these.
    */
   onLayersChange?: (layers: MapLayer[]) => void;
+  /**
+   * Show the hover tooltip. Default true. `false` turns it off for every layer;
+   * a layer's own `tooltip: false` still applies when this is true.
+   */
+  showTooltip?: boolean;
   /** Height of the map. Default `"100%"`: fills its container, which needs a height of its own. Pass a number (px) or any CSS length for a fixed size. */
   height?: number | string;
   className?: string;

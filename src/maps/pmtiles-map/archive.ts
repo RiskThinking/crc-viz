@@ -5,8 +5,8 @@ import { getArchive } from "./shared-archive";
 import { defaultVisStyle } from "../crc-map/crc-defaults";
 import {
   H3_FIELD,
-  confidenceStyle,
   defaultsFor,
+  fallbackStyle,
   isIdKey,
 } from "../crc-map/layers";
 import type { MapLayer, MapLayerKind } from "../crc-map/types";
@@ -145,10 +145,26 @@ async function sampleFeatureAreas(
   return areas;
 }
 
+/** The archive's file name without extension ("global_frost_days_x"), if the URL has one. */
+function fileNameOf(source: string): string | undefined {
+  const base = source.split(/[?#]/)[0].split("/").pop() ?? "";
+  let decoded = base;
+  try {
+    decoded = decodeURIComponent(base);
+  } catch {
+    // keep the raw name
+  }
+  const name = decoded.replace(/\.pmtiles$/i, "");
+  // Blob URLs end in a uuid: no name to read.
+  return /\.pmtiles$/i.test(base) && name ? name : undefined;
+}
+
 /** What the component computes when a field (or the whole `layers` prop) is unset. */
 export async function archiveToLayers(
   source: string,
   crcData = true,
+  /** The dropped file's name: a blob URL carries none. */
+  sourceName?: string,
 ): Promise<MapLayer[]> {
   const archive = getArchive(source);
   const [meta, header] = await Promise.all([
@@ -164,6 +180,9 @@ export async function archiveToLayers(
     kinds: new Map<string, MapLayerKind>(),
     maxZoom: new Map<string, number>(),
   }));
+  const fileName = sourceName
+    ? sourceName.replace(/\.pmtiles$/i, "")
+    : fileNameOf(source);
   const layers = (meta.vector_layers ?? []).map((vl) => {
     const fields = vl.fields ?? {};
     const sampled: MapLayerKind = geometry.get(vl.id) ?? "polygon";
@@ -171,11 +190,12 @@ export async function archiveToLayers(
       sampled === "polygon" && Object.keys(fields).some((f) => H3_FIELD.test(f))
         ? "h3"
         : sampled;
-    const base = defaultVisStyle(fields, isIdKey, crcData);
+    const base = defaultVisStyle(fields, isIdKey, crcData, [vl.id, fileName]);
     return {
       id: vl.id,
       kind,
       fields,
+      nameHints: [vl.id, fileName].filter((h): h is string => !!h),
       // This layer's own tile zoom range (TileJSON), else the archive's.
       minZoom: Number.isFinite(vl.minzoom) ? vl.minzoom : header.minZoom,
       // Area and line layers stop where their tiles do. Points are left at the
@@ -187,7 +207,7 @@ export async function archiveToLayers(
             ? vl.maxzoom
             : header.maxZoom,
       ...defaultsFor(kind),
-      ...(base.visKey ? base : confidenceStyle(fields, kind)),
+      ...(base.visKey ? base : fallbackStyle(fields, kind, [vl.id, fileName])),
     } as MapLayer;
   });
 

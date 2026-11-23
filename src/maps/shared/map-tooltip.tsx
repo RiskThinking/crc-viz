@@ -594,6 +594,17 @@ const MapTooltip = ({
 
   const showHeader = Boolean(supertitle) || Boolean(title) || chips.length > 0;
 
+  // Nothing would be drawn (e.g. only unformatted fields while footer rows are
+  // off): no empty box.
+  if (
+    !showHeader &&
+    metricRows.length === 0 &&
+    footer.length === 0 &&
+    !coordinateLabel
+  ) {
+    return null;
+  }
+
   return (
     <div
       ref={tooltipRef}

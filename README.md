@@ -67,8 +67,19 @@ const state = useCRCMapState("light");
 | `basemapVisible` | `boolean` | `true` | Whether the base map is drawn at all. |
 | `edits` | `Record<string, LayerEdit>` | `{}` | Per-layer edits (visibility, name, colours, ...) applied over the layers, keyed by layer id. See [Layer edits](#layer-edits). |
 | `onLayersChange` | `(layers: MapLayer[]) => void` | | Called with the resolved layers (discovered, merged with `layers`, edits applied) whenever they change. Use it to build your own layer controller. |
+| `showTooltip` | `boolean` | `true` | Show the hover tooltip. `false` turns it off for every layer. A layer's own `tooltip: false` still applies when this is `true`. |
 | `height` | `number \| string` | `"100%"` | Height of the map. The default fills the container, which needs a height of its own. Pass a number (px) or any CSS length for a fixed size. |
 | `className` | `string` | | Class name for the outer element. |
+
+#### Defaults inferred from the data
+
+Every field of `layers` is optional because the map works out defaults from the data:
+
+- **Value key (`visKey`).** The first rule that fits wins: CRC risk scores (`dcr_score`, `cvar_*`, ...), a field that names a known hazard, `value_rp*`, `depth`, a `score` or `risk` field, a field ending in a unit (`water_level_m`), then a hazard named by the layer id or the file name. If nothing fits, the first numeric field is used. Point layers with a confidence field are sized by it instead. Id-like fields are skipped when choosing the default, and the numeric `lat` / `lon` fields are never offered as value keys in Settings.
+- **Hazard.** Read from the field key, the layer id, or the `.pmtiles` file name (`global_frost_days_building_points.pmtiles` is Extreme Cold). It sets the legend title and its info hint, the tooltip title and icon, the colour ramp and the unit. When `source` is a `File`, its name is used.
+- **Unit.** The hazard's own unit, else a unit named in the field key, the layer id or the file name (`days`, `mm`, `K days`, ...). A single letter such as `m` only counts at the end of a key. `fieldInfo` and `unit` set explicitly always win.
+- **Counts.** A field that reads as a count (`building_count`, `events`, ...) gets no unit, and the tooltip shows it in full (`9,033,662`, not `9M`).
+- **Empty tooltips.** A tooltip with nothing to show (no title, rows, footer or coordinates) isn't drawn.
 
 #### Added by `CRCMap`
 
