@@ -11,7 +11,7 @@ import {
   type Plugin,
 } from "chart.js";
 import { scaleLinear } from "d3-scale";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Scatter } from "react-chartjs-2";
 import { COLOUR_SCHEMES } from "../shared";
 import { createCurveTooltip, type CurveTooltipStyle } from "./curve-tooltip";
@@ -145,13 +145,18 @@ const GRID_COLOUR = "rgba(89, 90, 90, 0.25)";
 
 const NO_DATA_SUFFIX = ": No data";
 
-function markersPlugin(markers: CurveMarker[], fontSize: number): Plugin<"scatter"> {
+// react-chartjs-2 only hands `plugins` to the Chart.js constructor, so the
+// plugin is created once and reads the latest markers and font size from a ref.
+function markersPlugin(
+  ref: { current: { markers: CurveMarker[]; fontSize: number } },
+): Plugin<"scatter"> {
   return {
     id: "curveMarkers",
     afterDatasetsDraw(chart) {
       const { ctx, chartArea, scales } = chart;
       const xScale = scales.x;
-      if (!xScale) return;
+      const { markers, fontSize } = ref.current;
+      if (!xScale || !markers.length) return;
       ctx.save();
       ctx.strokeStyle = "#6b7280";
       ctx.fillStyle = "#374151";
@@ -233,7 +238,7 @@ export function CurveChart({
     () => ({
       responsive: true,
       maintainAspectRatio: false,
-      interaction: { mode: "nearest", intersect: true },
+      interaction: { mode: "x", intersect: false },
       scales: {
         // Grid follows the Velo charts (dashed grey lines, dark axis border),
         // with vertical lines kept too, which suit a return-period axis.
@@ -305,14 +310,18 @@ export function CurveChart({
     ],
   );
 
-  const plugins = useMemo(
-    () => (markers?.length ? [markersPlugin(markers, tickSize)] : []),
-    [markers, tickSize],
-  );
+  const chartRef = useRef<ChartJS<"scatter"> | null>(null);
+  const markerState = useRef({ markers: markers ?? [], fontSize: tickSize });
+  const plugins = useMemo(() => [markersPlugin(markerState)], []);
+
+  useEffect(() => {
+    markerState.current = { markers: markers ?? [], fontSize: tickSize };
+    chartRef.current?.draw();
+  }, [markers, tickSize]);
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
-      <Scatter data={data} options={options} plugins={plugins} />
+      <Scatter ref={chartRef} data={data} options={options} plugins={plugins} />
     </div>
   );
 }
