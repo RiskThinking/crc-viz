@@ -1,0 +1,85 @@
+{
+  "title": "Illustrative flood depth",
+  "xTitle": "Return period (years)",
+  "yTitle": "Flood depth (m)",
+  "source": "Hand-made gumbel_r rows (location 2.0 / 2.6, scale 0.6 / 0.75); not real data",
+  "series": [
+    {
+      "id": "baseline",
+      "label": "Baseline",
+      "dashed": true,
+      "points": [
+        {
+          "x": 2,
+          "y": 2.22
+        },
+        {
+          "x": 5,
+          "y": 2.9
+        },
+        {
+          "x": 10,
+          "y": 3.35
+        },
+        {
+          "x": 25,
+          "y": 3.919
+        },
+        {
+          "x": 50,
+          "y": 4.341
+        },
+        {
+          "x": 100,
+          "y": 4.76
+        },
+        {
+          "x": 250,
+          "y": 5.312
+        },
+        {
+          "x": 500,
+          "y": 5.728
+        }
+      ]
+    },
+    {
+      "id": "future",
+      "label": "Future (illustrative)",
+      "points": [
+        {
+          "x": 2,
+          "y": 2.875
+        },
+        {
+          "x": 5,
+          "y": 3.725
+        },
+        {
+          "x": 10,
+          "y": 4.288
+        },
+        {
+          "x": 25,
+          "y": 4.999
+        },
+        {
+          "x": 50,
+          "y": 5.526
+        },
+        {
+          "x": 100,
+          "y": 6.05
+        },
+        {
+          "x": 250,
+          "y": 6.74
+        },
+        {
+          "x": 500,
+          "y": 7.26
+        }
+      ]
+    }
+  ]
+}
