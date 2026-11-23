@@ -3,6 +3,7 @@ import { hsl } from "d3-color";
 import {
   CLIMATE_RISK_COLOURS,
   POINT_COLOURS,
+  firstNumericStyle,
   labelledKey,
   percentRuleFor,
 } from "./crc-defaults";
@@ -49,6 +50,18 @@ export function confidenceStyle(
     .map(([k]) => k)
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))[0];
   return visKey ? { visKey, title: labelledKey(visKey) } : {};
+}
+
+/** No rule fit: size points by confidence, else colour by the first numeric field. */
+export function fallbackStyle(
+  fields: Record<string, string>,
+  kind: MapLayerKind,
+  hints: (string | undefined)[] = [],
+): MapLayerStyle {
+  const confidence = confidenceStyle(fields, kind);
+  return confidence.visKey
+    ? confidence
+    : firstNumericStyle(fields, isIdKey, hints);
 }
 
 /** Darken a #rrggbb colour by `amount` (0–1). Other formats are returned unchanged. */

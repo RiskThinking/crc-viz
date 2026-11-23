@@ -1,6 +1,6 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { defaultVisStyle } from "./crc-defaults";
-import { H3_FIELD, confidenceStyle, defaultsFor, isIdKey } from "./layers";
+import { H3_FIELD, defaultsFor, fallbackStyle, isIdKey } from "./layers";
 import { h3ToPolygon } from "./h3";
 import type { MapLayer, MapLayerKind } from "./types";
 
@@ -176,7 +176,7 @@ export function featuresToLayers(
       kind,
       fields: f,
       ...defaultsFor(kind),
-      ...(base.visKey ? base : confidenceStyle(f, kind)),
+      ...(base.visKey ? base : fallbackStyle(f, kind)),
       ...(countKey
         ? { type: "cluster" as const, countKey, fillOpacity: undefined }
         : {}),

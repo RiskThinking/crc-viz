@@ -37,9 +37,15 @@ export type LayerEdit = {
 
 export type LayerEdits = Record<string, LayerEdit>;
 
+/** Coordinate fields: numeric, but never a value to colour or size by. */
+const COORDINATE_KEY = /^(lat|latitude|lon|lng|long|longitude)$/i;
+
 export const numericFields = (layer: MapLayer): string[] =>
   Object.entries(layer.fields ?? {})
-    .filter(([, type]) => /number|int|float|double/i.test(type))
+    .filter(
+      ([key, type]) =>
+        /number|int|float|double/i.test(type) && !COORDINATE_KEY.test(key),
+    )
     .map(([key]) => key)
     .sort((a, b) => a.localeCompare(b));
 
@@ -82,7 +88,7 @@ export function applyEdit(
       out.visKey = key;
       out.flatFill = undefined;
       if (key !== layer.visKey) {
-        const known = visKeyTitleUnit(key, layer.fieldInfo);
+        const known = visKeyTitleUnit(key, layer.fieldInfo, layer.nameHints);
         out.title = known.title;
         out.unit = known.unit;
         if (!edit.colorScheme && known.colorScheme) {

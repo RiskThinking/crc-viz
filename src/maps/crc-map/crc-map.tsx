@@ -62,6 +62,7 @@ import {
   hazardFor,
   hazardIconFor,
   humanise,
+  isCountLabel,
   displayUnit,
   fieldUnit,
   labelledKey,
@@ -84,7 +85,13 @@ const DARK_STYLE =
 const EMPTY_STYLE = { version: 8, sources: {}, layers: [] } as const;
 /** Semantics of the known hazard a layer shows, for the legend title's hover text. */
 const legendHint = (l: MapLayer) => {
-  const text = hazardFor(l.semantics, l.visKey, l.id)?.semantics?.trim();
+  // The key and layer id first, then the file name (nameHints) when they name no hazard.
+  const text = (
+    hazardFor(l.semantics, l.visKey, l.id) ??
+    l.nameHints
+      ?.map((h) => hazardFor(undefined, h))
+      .find((h) => h !== undefined)
+  )?.semantics?.trim();
   if (!text) return undefined;
   const sentence = text.charAt(0).toUpperCase() + text.slice(1);
   return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
@@ -238,6 +245,7 @@ export default function CRCMapView({
   basemapVisible = true,
   edits = NO_EDITS,
   onLayersChange,
+  showTooltip = true,
   height = "100%",
   className,
 }: CRCMapViewProps) {
@@ -316,7 +324,11 @@ export default function CRCMapView({
     let cancelled = false;
     setError(null);
     setDiscovering(true);
-    archiveToLayers(url, crcData)
+    archiveToLayers(
+      url,
+      crcData,
+      source instanceof File ? source.name : undefined,
+    )
       .then((l) => {
         if (cancelled) return;
         setDiscovered(l);
@@ -330,6 +342,7 @@ export default function CRCMapView({
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, url, crcData]);
 
   // GeoJSON / JSON: read, normalise to features, and discover the layers.
@@ -553,7 +566,9 @@ export default function CRCMapView({
     ? layers.find((l) => l.id === hover.layerId)?.tooltip
     : undefined;
   const hoverTooltip =
-    hoverLayerConfig === false ? null : (hoverLayerConfig ?? {});
+    !showTooltip || hoverLayerConfig === false
+      ? null
+      : (hoverLayerConfig ?? {});
   // Default tooltip entry for the layer's visKey: its title as label, value + unit.
   const hoverLayer = hover
     ? layers.find((l) => l.id === hover.layerId)
@@ -584,10 +599,17 @@ export default function CRCMapView({
       (PERCENTILE_KEY.test(visKey)
         ? percentileTitle(visKey)
         : labelledKey(visKey));
+    // A count (building_count) shows in full, never as 9M / 12k.
+    const isCount = isCountLabel(visKey, dataAliases[visKey]);
     visKeyDefaults.formats[visKey] = percent
       ? (v) => formatPercent(v)
-      : (v) =>
-          `${formatCompact(v)}${unit ? (unit === "%" ? "%" : ` ${unit}`) : ""}`;
+      : isCount
+        ? (v) =>
+            Number.isFinite(Number(v))
+              ? Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 })
+              : String(v)
+        : (v) =>
+            `${formatCompact(v)}${unit ? (unit === "%" ? "%" : ` ${unit}`) : ""}`;
   }
 
   // Hex layer described by the archive's crc block: the value semantics is the
@@ -711,8 +733,16 @@ export default function CRCMapView({
         edits[hoverLayer.id]?.metricLabel?.trim()
         ? hoverLayer.semantics.trim().replace(/^\w/, (c) => c.toUpperCase())
         : hoverLayer.title
-      : hazardFor(hoverLayer?.semantics, hoverLayer?.visKey, hoverLayer?.id)
-          ?.label);
+      : (
+          hazardFor(
+            hoverLayer?.semantics,
+            hoverLayer?.visKey,
+            hoverLayer?.id,
+          ) ??
+          hoverLayer?.nameHints
+            ?.map((h) => hazardFor(undefined, h))
+            .find((h) => h !== undefined)
+        )?.label);
 
   // Filled polygon/hex/point layers (gradient or flat fill) whose name reads as a
   // known hazard (layer fields, or the tooltip title) get the hazard icon on a swatch of the hovered feature's colour.
@@ -731,6 +761,7 @@ export default function CRCMapView({
         filledLayer.visKey,
         filledLayer.id,
         hazardTitle,
+        ...(filledLayer.nameHints ?? []),
       )
     : undefined;
   // Only a known hazard (one with an icon) gets the colour swatch; other value
@@ -799,6 +830,55 @@ export default function CRCMapView({
         (usesSizeLegend(l) || layerColours(l)),
     )
     .sort((a, b) => LEGEND_ORDER[a.kind] - LEGEND_ORDER[b.kind]);
+
+  // Rows the tooltip lists: the layer's valueKeys, else the feature's own fields.
+  const tooltipValueKeys = hoverTooltip
+    ? (hoverTooltip.valueKeys
+        ? [
+            // The field the layer is coloured by always shows its value, also
+            // after it is changed in Settings to one the list does not name.
+            ...(hoverLayer?.visKey &&
+            !hoverTooltip.valueKeys.includes(hoverLayer.visKey)
+              ? [hoverLayer.visKey]
+              : []),
+            ...hoverTooltip.valueKeys,
+          ]
+        : Object.keys(hoverProps)
+      ).filter(
+        (k) =>
+          k !== nameKey &&
+          k !== cityKey &&
+          k !== aliasesKey &&
+          k !== hexKey &&
+          !(pointCoordinates && (k === latKey || k === lonKey)) &&
+          !(hoverTooltip.valueKeys ? false : chipKeys.has(k)) &&
+          (hoverTooltip.valueKeys || !hiddenKeys.has(k.toLowerCase())) &&
+          (hoverTooltip.valueKeys ? true : !isIdKey(k)),
+      )
+    : [];
+  // Nothing to show (no rows, name, coordinates or footer): no tooltip at all.
+  const hasTooltipContent =
+    tooltipValueKeys.length > 0 ||
+    Boolean(superTitleText) ||
+    Boolean(pointCoordinates) ||
+    Boolean(hoverTooltip?.footerKeys?.length) ||
+    Boolean(countKey) ||
+    Boolean(hoverTooltip?.title);
+
+  // Debug: log what the tooltip shows for the hovered feature.
+  useEffect(() => {
+    if (!hover) return;
+    console.log("[crc-map] tooltip", {
+      layer: hover.layerId,
+      title: hazardTitle,
+      supertitle: superTitleText,
+      horizon: horizonChip,
+      pathway: pathwayChip,
+      coordinates: pointCoordinates,
+      properties: hoverProps,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hover?.feature, hover?.layerId]);
 
   return (
     <div
@@ -1087,7 +1167,7 @@ export default function CRCMapView({
       />
       <MapOverlayTooltip uiStyle={uiStyle} />
 
-      {hover && hoverTooltip && containerRef.current && (
+      {hover && hoverTooltip && hasTooltipContent && containerRef.current && (
         <MapTooltip
           info={{
             x: hover.x,
@@ -1096,28 +1176,7 @@ export default function CRCMapView({
           }}
           viewportWidth={containerRef.current.clientWidth}
           viewportHeight={containerRef.current.clientHeight}
-          valueKeys={(hoverTooltip.valueKeys
-            ? [
-                // The field the layer is coloured by always shows its value, also
-                // after it is changed in Settings to one the list does not name.
-                ...(hoverLayer?.visKey &&
-                !hoverTooltip.valueKeys.includes(hoverLayer.visKey)
-                  ? [hoverLayer.visKey]
-                  : []),
-                ...hoverTooltip.valueKeys,
-              ]
-            : Object.keys(hoverProps)
-          ).filter(
-            (k) =>
-              k !== nameKey &&
-              k !== cityKey &&
-              k !== aliasesKey &&
-              k !== hexKey &&
-              !(pointCoordinates && (k === latKey || k === lonKey)) &&
-              !(hoverTooltip.valueKeys ? false : chipKeys.has(k)) &&
-              (hoverTooltip.valueKeys || !hiddenKeys.has(k.toLowerCase())) &&
-              (hoverTooltip.valueKeys ? true : !isIdKey(k)),
-          )}
+          valueKeys={tooltipValueKeys}
           keyAliases={{
             ...dataAliases,
             ...visKeyDefaults.aliases,
