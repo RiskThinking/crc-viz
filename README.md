@@ -2,7 +2,7 @@
 
 A shared library of reusable data visualization components for Risk Thinking AI products.
 
-Components are grouped by type, and consumers import only what they use, so unused code stays out of their bundles. Maps are available today; charts are planned next.
+Components are grouped by type, and consumers import only what they use, so unused code stays out of their bundles. Maps and charts are available today.
 
 ## Maps
 
@@ -71,7 +71,7 @@ const state = useCRCMapState("light");
 | `height` | `number \| string` | `"100%"` | Height of the map. The default fills the container, which needs a height of its own. Pass a number (px) or any CSS length for a fixed size. |
 | `className` | `string` | | Class name for the outer element. |
 
-#### Defaults inferred from the data
+#### CRC defaults inferred from the data
 
 Every field of `layers` is optional because the map works out defaults from the data:
 
@@ -143,6 +143,51 @@ What the Settings panel changes on one layer. `edits` is a record of these keyed
 | `schemeId`, `colorScheme` | `string`, `string[]` | The colour scheme and its colours. |
 | `radius` | `number \| string` | Point layers: fixed pixel radius, or a numeric field to scale by. |
 | `visible` | `boolean` | Show or hide the layer. |
+
+## Charts
+
+`CurveChart` draws one or more line series on a shared x/y plot, with a tooltip, legend and optional reference lines. Give it a parent with a height, because it fills its container.
+
+```tsx
+import { CurveChart } from "@climateriskcommons/crc-viz/charts";
+
+<div style={{ height: 360 }}>
+  <CurveChart
+    series={[
+      { id: "a", label: "Series A", points: [{ x: 10, y: 0.4 }, { x: 100, y: 1.2 }] },
+      { id: "b", label: "Series B", dashed: true, points: [{ x: 10, y: 0.3 }, { x: 100, y: 0.9 }] },
+    ]}
+    xTitle="X axis"
+    yTitle="Y axis"
+    unit="m"
+  />
+</div>;
+```
+
+### CurveChart props
+
+| Prop | Type | Description |
+|---|---|---|
+| `series` | `CurveSeries[]` | The lines to draw (required). See below. |
+| `xMode` | `"return_period" \| "probability"` | How the x values are read and labelled. Default `return_period`. |
+| `xScale` | `"log" \| "linear"` | X axis scale. Default `log` for `return_period`, `linear` for `probability`. |
+| `xTitle`, `yTitle` | `string` | Axis titles. |
+| `unit` | `string` | Shown after the value in the tooltip. |
+| `valueDecimals` | `number` | Round tooltip values down to this many decimals (0 = whole number). |
+| `markers` | `{ x: number; label: string }[]` | Vertical reference lines at the given x values. |
+| `fontSizes` | `{ tick?: number; title?: number; legend?: number }` | Text sizes in px. Defaults 13, 14 and 14. |
+| `legendPosition` | `"top" \| "bottom"` | Default `top`. |
+| `uiStyle` | `"dark" \| "light"` | Tooltip theme, as on the map tooltip. Default `dark`. |
+| `colorScheme` | `string \| string[]` | Colours for series that set no `color`: a colour scheme id (e.g. `softBlue`) or a list of colours, spread along the ramp in series order. Without it, up to three series use the `softBlue` ramp and four or more use the default categorical palette. |
+
+#### CurveSeries
+
+| Field | Type | Description |
+|---|---|---|
+| `id`, `label` | `string` | Series key and legend label. |
+| `points` | `{ x: number; y: number }[]` | The line's points, with `x` read according to `xMode`. |
+| `color` | `string` | Line colour. Overrides `colorScheme`. |
+| `dashed` | `boolean` | Draw the line dashed. |
 
 ## Development
 
