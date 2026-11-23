@@ -19,9 +19,12 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: true,
     lib: {
-      entry: path.resolve(__dirname, "src/maps/index.tsx"),
+      entry: {
+        maps: path.resolve(__dirname, "src/maps/index.tsx"),
+        charts: path.resolve(__dirname, "src/charts/index.ts"),
+      },
       formats: ["es"],
-      fileName: () => "maps.js",
+      fileName: (_format, entryName) => `${entryName}.js`,
     },
     rollupOptions: { external },
   },
