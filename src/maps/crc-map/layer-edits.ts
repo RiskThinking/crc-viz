@@ -1,5 +1,6 @@
 import { rgb } from "d3-color";
 import {
+  COORDINATE_KEY,
   CLIMATE_RISK_COLOURS,
   crcRiskRuleFor,
   visKeyTitleUnit,
@@ -36,9 +37,6 @@ export type LayerEdit = {
 };
 
 export type LayerEdits = Record<string, LayerEdit>;
-
-/** Coordinate fields: numeric, but never a value to colour or size by. */
-const COORDINATE_KEY = /^(lat|latitude|lon|lng|long|longitude)$/i;
 
 export const numericFields = (layer: MapLayer): string[] =>
   Object.entries(layer.fields ?? {})

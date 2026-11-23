@@ -1075,6 +1075,9 @@ export function labelledKey(key: string): string {
 
 const isNumeric = (type: string) => /number|int|float|double/i.test(type);
 
+/** Coordinate fields: numeric, but never a value to colour or size by. */
+export const COORDINATE_KEY = /^(lat|latitude|lon|lng|long|longitude)$/i;
+
 /**
  * Picks a layer's default `visKey` and the styling that goes with it. Among the
  * fields a rule matches it takes the first in natural order (rp25 before rp100).
@@ -1087,7 +1090,10 @@ export function defaultVisStyle(
   hints: (string | undefined)[] = [],
 ): MapLayerStyle {
   const numeric = Object.entries(fields)
-    .filter(([key, type]) => isNumeric(type) && !isIdKey(key))
+    .filter(
+      ([key, type]) =>
+        isNumeric(type) && !isIdKey(key) && !COORDINATE_KEY.test(key),
+    )
     .map(([key]) => key)
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const [valueRule, depthRule, percentileRule, ...scoreRules] = VIS_KEY_RULES;
@@ -1208,7 +1214,8 @@ export function firstNumericStyle(
   hints: (string | undefined)[] = [],
 ): MapLayerStyle {
   const visKey = Object.entries(fields).find(
-    ([key, type]) => isNumeric(type) && !isIdKey(key),
+    ([key, type]) =>
+      isNumeric(type) && !isIdKey(key) && !COORDINATE_KEY.test(key),
   )?.[0];
   return visKey
     ? {
