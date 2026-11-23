@@ -13,6 +13,10 @@
     "./src/maps/crc-map/setup-worker.ts"
   ],
   "exports": {
+    "./charts": {
+      "types": "./dist/types/charts/index.d.ts",
+      "import": "./dist/charts.js"
+    },
     "./maps": {
       "types": "./dist/types/maps/index.d.ts",
       "import": "./dist/maps.js"
