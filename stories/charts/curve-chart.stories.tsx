@@ -116,3 +116,11 @@ export const LightTooltip: Story = {
 export const TooltipAllSeries: Story = {
   args: { ...ManySeries.args, tooltipMode: "x" },
 };
+
+export const LegendRight: Story = {
+  args: { ...BaselineVsFuture.args, legendPosition: "right" },
+};
+
+export const NoLegend: Story = {
+  args: { ...BaselineVsFuture.args, legendPosition: "none" },
+};
