@@ -31,7 +31,7 @@ export type CurveSeries = {
   id: string;
   label: string;
   color?: string;
-  /** x = return period (years) or probability, per `xMode`. */
+  /** x is plotted on the x axis, y on the y axis. */
   points: CurvePoint[];
   /** Draw the line dashed, e.g. a baseline next to a future scenario. */
   dashed?: boolean;
@@ -50,10 +50,10 @@ export type CurveFontSizes = {
 
 export type CurveChartProps = {
   series: CurveSeries[];
-  /** Default "return_period". */
-  xMode?: "return_period" | "probability";
-  /** Default "log" for return periods, "linear" for probabilities. */
+  /** X axis scale. Default "linear". */
   xScale?: "log" | "linear";
+  /** Tooltip heading for a given x value. Default: the x value itself. */
+  formatX?: (x: number) => string;
   xTitle?: string;
   yTitle?: string;
   /** Shown after the value in the tooltip, e.g. "m" or "days / year". */
@@ -68,6 +68,11 @@ export type CurveChartProps = {
   legendPosition?: "top" | "bottom";
   /** Tooltip theme, as on the map tooltip. Default "dark". */
   uiStyle?: CurveTooltipStyle;
+  /**
+   * "point" shows only the hovered dot; "x" shows every series' value at the
+   * hovered x. Default "point".
+   */
+  tooltipMode?: "point" | "x";
   /**
    * Colours for series that set no `color`: a scheme id from the map's colour
    * schemes (e.g. "softBlue") or an explicit list of colours. Series are
@@ -179,20 +184,20 @@ function markersPlugin(
 
 export function CurveChart({
   series,
-  xMode = "return_period",
-  xScale,
+  xScale = "linear",
+  formatX,
   xTitle,
   yTitle,
   unit,
   valueDecimals,
   markers,
   uiStyle = "dark",
+  tooltipMode = "point",
   fontSizes,
   legendPosition = "top",
   colorScheme,
 }: CurveChartProps) {
-  const scaleType =
-    xScale ?? (xMode === "return_period" ? "log" : "linear");
+  const scaleType = xScale;
 
   const data = useMemo<ChartData<"scatter">>(() => {
     // Up to three series (a baseline and a scenario, or a few horizons) read
@@ -238,7 +243,10 @@ export function CurveChart({
     () => ({
       responsive: true,
       maintainAspectRatio: false,
-      interaction: { mode: "x", intersect: false },
+      interaction:
+        tooltipMode === "x"
+          ? { mode: "x", intersect: false }
+          : { mode: "nearest", intersect: true },
       scales: {
         // Grid follows the Velo charts (dashed grey lines, dark axis border),
         // with vertical lines kept too, which suit a return-period axis.
@@ -289,10 +297,7 @@ export function CurveChart({
             uiStyle,
             unit,
             valueDecimals,
-            title: (x) =>
-              xMode === "return_period"
-                ? `${x}-year return period`
-                : `Probability ${x}`,
+            title: formatX ?? ((x) => String(x)),
           }),
         },
       },
@@ -301,10 +306,11 @@ export function CurveChart({
       scaleType,
       xTitle,
       yTitle,
-      xMode,
+      formatX,
       unit,
       valueDecimals,
       uiStyle,
+      tooltipMode,
       legendPosition,
       sizes,
     ],

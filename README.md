@@ -169,8 +169,8 @@ import { CurveChart } from "@climateriskcommons/crc-viz/charts";
 | Prop | Type | Description |
 |---|---|---|
 | `series` | `CurveSeries[]` | The lines to draw (required). See below. |
-| `xMode` | `"return_period" \| "probability"` | How the x values are read and labelled. Default `return_period`. |
-| `xScale` | `"log" \| "linear"` | X axis scale. Default `log` for `return_period`, `linear` for `probability`. |
+| `xScale` | `string` | X axis scale: `"log"` or `"linear"`. Default `linear`. |
+| `formatX` | `(x: number) => string` | Tooltip heading for an x value. Default: the x value. |
 | `xTitle`, `yTitle` | `string` | Axis titles. |
 | `unit` | `string` | Shown after the value in the tooltip. |
 | `valueDecimals` | `number` | Round tooltip values down to this many decimals (0 = whole number). |
@@ -178,6 +178,7 @@ import { CurveChart } from "@climateriskcommons/crc-viz/charts";
 | `fontSizes` | `{ tick?: number; title?: number; legend?: number }` | Text sizes in px. Defaults 13, 14 and 14. |
 | `legendPosition` | `"top" \| "bottom"` | Default `top`. |
 | `uiStyle` | `"dark" \| "light"` | Tooltip theme, as on the map tooltip. Default `dark`. |
+| `tooltipMode` | `string` | `"point"` shows only the hovered dot; `"x"` shows every series' value at the hovered x. Default `point`. |
 | `colorScheme` | `string \| string[]` | Colours for series that set no `color`: a colour scheme id (e.g. `softBlue`) or a list of colours, spread along the ramp in series order. Without it, up to three series use the `softBlue` ramp and four or more use the default categorical palette. |
 
 #### CurveSeries
@@ -185,7 +186,7 @@ import { CurveChart } from "@climateriskcommons/crc-viz/charts";
 | Field | Type | Description |
 |---|---|---|
 | `id`, `label` | `string` | Series key and legend label. |
-| `points` | `{ x: number; y: number }[]` | The line's points, with `x` read according to `xMode`. |
+| `points` | `{ x: number; y: number }[]` | The line's points. |
 | `color` | `string` | Line colour. Overrides `colorScheme`. |
 | `dashed` | `boolean` | Draw the line dashed. |
 
