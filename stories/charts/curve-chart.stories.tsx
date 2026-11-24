@@ -9,6 +9,10 @@ const meta = {
   title: "charts/CurveChart",
   component: CurveChart,
   parameters: { layout: "padded" },
+  args: {
+    xScale: "log",
+    formatX: (x: number) => `${x}-year return period`,
+  },
   decorators: [
     (Story) => (
       <div style={{ height: 420, padding: 16 }}>
@@ -90,7 +94,7 @@ export const LargeValues: Story = {
 };
 
 export const LinearAxis: Story = {
-  args: { ...CrcStyledSeries.args, xScale: "linear" },
+  args: { ...CrcStyledSeries.args, xScale: "linear", formatX: undefined },
 };
 
 export const NoData: Story = {
@@ -107,4 +111,8 @@ export const NoData: Story = {
 
 export const LightTooltip: Story = {
   args: { ...CrcStyledSeries.args, uiStyle: "light" },
+};
+
+export const TooltipAllSeries: Story = {
+  args: { ...ManySeries.args, tooltipMode: "x" },
 };
