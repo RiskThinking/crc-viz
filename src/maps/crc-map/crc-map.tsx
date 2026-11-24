@@ -865,21 +865,6 @@ export default function CRCMapView({
     Boolean(countKey) ||
     Boolean(hoverTooltip?.title);
 
-  // Debug: log what the tooltip shows for the hovered feature.
-  useEffect(() => {
-    if (!hover) return;
-    console.log("[crc-map] tooltip", {
-      layer: hover.layerId,
-      title: hazardTitle,
-      supertitle: superTitleText,
-      horizon: horizonChip,
-      pathway: pathwayChip,
-      coordinates: pointCoordinates,
-      properties: hoverProps,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hover?.feature, hover?.layerId]);
-
   return (
     <div
       ref={containerRef}

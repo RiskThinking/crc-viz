@@ -64,8 +64,8 @@ export type CurveChartProps = {
   markers?: CurveMarker[];
   /** Text sizes in px. Defaults: tick 13, title 14, legend 14. */
   fontSizes?: CurveFontSizes;
-  /** Where the legend sits. Default "top", as on the Velo charts. */
-  legendPosition?: "top" | "bottom";
+  /** Where the legend sits, or "none" to hide it. Default "top", as on the Velo charts. */
+  legendPosition?: "top" | "bottom" | "left" | "right" | "none";
   /** Tooltip theme, as on the map tooltip. Default "dark". */
   uiStyle?: CurveTooltipStyle;
   /**
@@ -282,7 +282,8 @@ export function CurveChart({
       },
       plugins: {
         legend: {
-          position: legendPosition,
+          display: legendPosition !== "none",
+          position: legendPosition === "none" ? "top" : legendPosition,
           // A zero-height box draws as a line, and keeps the dash of dashed series.
           labels: {
             boxWidth: 28,
