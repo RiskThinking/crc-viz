@@ -190,6 +190,46 @@ import { CurveChart } from "@climateriskcommons/crc-viz/charts";
 | `color` | `string` | Line colour. Overrides `colorScheme`. |
 | `dashed` | `boolean` | Draw the line dashed. |
 
+### BarLineChart
+
+`BarLineChart` draws one or more bar series over shared categories, with optional lines on the same value axis (for example a benchmark to compare against). Several bar series sit side by side within each category, or stack with `stacked`; set `orientation` for vertical or horizontal bars. Like `CurveChart`, it fills its container.
+
+```tsx
+import { BarLineChart } from "@climateriskcommons/crc-viz/charts";
+
+<div style={{ height: 360 }}>
+  <BarLineChart
+    categories={["0-10%", "10-20%", "20-30%"]}
+    bars={[
+      { id: "2050", label: "2050", values: [42, 27, 15] },
+      { id: "2090", label: "2090", values: [30, 28, 20] },
+    ]}
+    lines={[{ id: "bench", label: "Benchmark", values: [35, 30, 18], stepped: true, fill: true }]}
+    orientation="horizontal"
+    unit="%"
+  />
+</div>;
+```
+
+| Prop | Type | Description |
+|---|---|---|
+| `categories` | `string[]` | Category labels, shared by every series (required). |
+| `bars` | `BarSeries[]` | Bar series (required): `{ id, label, values, color?, opacity? }`. `values` has one entry per category; `null` leaves a gap. `color` is one colour or an array with one colour per category; `opacity` (0 to 1) makes the bars translucent. |
+| `lines` | `LineSeries[]` | Lines drawn over the bars: `{ id, label, values, color?, dashed?, stepped?, fill? }`. `stepped` draws a step outline on the bar edges (a histogram outline, e.g. a benchmark); `fill` tints the area under the line. |
+| `orientation` | `"vertical" \| "horizontal"` | Categories on the x axis (default) or the y axis. |
+| `stacked` | `boolean` | Stack the bar series within each category instead of placing them side by side. Lines are never stacked. Default `false`. |
+| `barWidth` | `number` | Share of each category's width taken by the bars, from 0 to 1. Several bar series split it between them. Default `0.8`. |
+| `edgePadding` | `number` | Empty space before the first and after the last category, in category widths, so bars do not touch the axes. `0` turns it off. Default `0.25`. |
+| `baselineGap` | `number` | Gap in px between the bars and the category axis, the same in both orientations. Zero stays on its gridline. Ignored when data goes below zero. `0` turns it off. Default `3`. The gridline at zero is not drawn. |
+| `tooltipMode` | `string` | `"point"` shows only the hovered bar or line point; `"category"` shows every series at the hovered category, including stepped lines, which have no points to hover. Default `point`. |
+| `showXTicks`, `showYTicks` | `boolean` | Show the tick marks beside the x or y axis labels. Default `false` for both. |
+| `categoryTitle`, `valueTitle` | `string` | Axis titles. |
+| `valueTickSuffix` | `string` | Appended to value-axis tick labels, e.g. `"%"`. |
+| `unit`, `valueDecimals` | | Tooltip unit and rounding, as on `CurveChart`. |
+| `fontSizes`, `legendPosition`, `uiStyle` | | As on `CurveChart`. |
+| `colorScheme` | `string \| string[]` | Colours for bar series without a `color`, as on `CurveChart`. Lines without a `color` use the default palette after its first entry. |
+| `onCategoryClick` | `(index: number, category: string) => void` | Called when a bar or line point is clicked. |
+
 ## Development
 
 ```bash
