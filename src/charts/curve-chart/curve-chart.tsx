@@ -10,10 +10,24 @@ import {
   type ChartOptions,
   type Plugin,
 } from "chart.js";
-import { scaleLinear } from "d3-scale";
 import { useEffect, useMemo, useRef } from "react";
 import { Scatter } from "react-chartjs-2";
-import { COLOUR_SCHEMES } from "../shared";
+import {
+  DEFAULT_CURVE_COLORS,
+  MAX_RAMP_SERIES,
+  RAMP_COLOR_SCHEME,
+  rampColours,
+  AXIS_BORDER_COLOUR,
+  type ChartFontSizes,
+  COMPACT_NUMBER,
+  DEFAULT_FONT_SIZES,
+  FONT_FAMILY,
+  GRID_COLOUR,
+  GRID_DASH,
+  TICK_STYLE,
+  textFont,
+  titleStyle,
+} from "../shared";
 import { createCurveTooltip, type CurveTooltipStyle } from "./curve-tooltip";
 
 ChartJS.register(
@@ -24,6 +38,8 @@ ChartJS.register(
   Tooltip,
   Legend,
 );
+
+export { DEFAULT_CURVE_COLORS } from "../shared";
 
 export type CurvePoint = { x: number; y: number };
 
@@ -39,14 +55,7 @@ export type CurveSeries = {
 
 export type CurveMarker = { x: number; label: string };
 
-export type CurveFontSizes = {
-  /** Axis tick labels. Default 13. */
-  tick?: number;
-  /** Axis titles. Default 14. */
-  title?: number;
-  /** Legend entries. Default 14. */
-  legend?: number;
-};
+export type CurveFontSizes = ChartFontSizes;
 
 export type CurveChartProps = {
   series: CurveSeries[];
@@ -82,71 +91,6 @@ export type CurveChartProps = {
    */
   colorScheme?: string | readonly string[];
 };
-
-export const DEFAULT_CURVE_COLORS = [
-  "#2563eb",
-  "#dc2626",
-  "#16a34a",
-  "#d97706",
-  "#7c3aed",
-  "#0891b2",
-  "#db2777",
-  "#4b5563",
-  "#65a30d",
-] as const;
-
-/** One colour per series, sampled along a ramp; undefined when the scheme is unknown. */
-function rampColours(
-  colorScheme: string | readonly string[] | undefined,
-  count: number,
-): string[] | undefined {
-  if (!colorScheme || count === 0) return undefined;
-  let colours: readonly string[] | undefined;
-  if (typeof colorScheme === "string") {
-    // Built-in ramps start very pale, which vanishes as a line on white.
-    colours = COLOUR_SCHEMES.find((scheme) => scheme.id === colorScheme)?.colors.slice(1);
-  } else {
-    colours = colorScheme;
-  }
-  if (!colours?.length) return undefined;
-  if (colours.length === 1) return Array(count).fill(colours[0]);
-  const ramp = scaleLinear<string>()
-    .domain(colours.map((_, i) => i / (colours.length - 1)))
-    .range([...colours]);
-  return Array.from({ length: count }, (_, i) =>
-    ramp(count === 1 ? 1 : i / (count - 1)),
-  );
-}
-
-const RAMP_COLOR_SCHEME = "softBlue";
-// Up to this many series (e.g. three horizons) are shades of one colour.
-const MAX_RAMP_SERIES = 3;
-
-// Axis text follows the Velo charts (visual-eyes bar-line.tsx), a little
-// smaller (Velo: 12.5 / 15 ticks, 16 titles) because these charts are shorter.
-const FONT_FAMILY = '"Noto Sans", sans-serif';
-const DEFAULT_FONT_SIZES = { tick: 13, title: 14, legend: 14 } as const;
-const TICK_STYLE = { color: "#000" } as const;
-const textFont = (size: number, weight: number) => ({
-  family: FONT_FAMILY,
-  size,
-  style: "normal" as const,
-  weight,
-});
-const titleStyle = (size: number) => ({
-  color: "#000",
-  font: textFont(size, 400),
-});
-
-// Large y values shorten to 10M, 4K and so on; small ones stay as they are.
-const COMPACT_NUMBER = new Intl.NumberFormat(undefined, {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
-const AXIS_BORDER_COLOUR = "#595a5a";
-const GRID_DASH = [4, 5];
-const GRID_COLOUR = "rgba(89, 90, 90, 0.25)";
 
 const NO_DATA_SUFFIX = ": No data";
 
