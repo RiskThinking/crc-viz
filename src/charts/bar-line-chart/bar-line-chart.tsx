@@ -533,7 +533,14 @@ export function BarLineChart({
             generateLabels: (chart) =>
               ChartJS.defaults.plugins.legend.labels.generateLabels(chart).map((item) => {
                 const dataset = chart.data.datasets[item.datasetIndex ?? 0];
-                const plainLine = dataset?.type === "line" && !(dataset as { fill?: unknown }).fill;
+                // A filled line has a tint: `fill` for ordinary lines, `tint` for
+                // stepped ones, whose fill is drawn by stepOutlinePlugin and so
+                // leaves `fill` false.
+                const filled = Boolean(
+                  (dataset as { fill?: unknown; tint?: unknown }).fill ||
+                    (dataset as { tint?: unknown }).tint,
+                );
+                const plainLine = dataset?.type === "line" && !filled;
                 // Bars coloured per category show their first colour.
                 const fill = Array.isArray(dataset?.backgroundColor)
                   ? dataset.backgroundColor[0]
