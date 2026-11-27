@@ -120,12 +120,12 @@ function withOpacity(colour: string, opacity: number): string {
 }
 
 function formatSliceValue(value: number, decimals: number, unit: string): string {
-  const shown = formatValue(value, decimals);
-  // A real but tiny value must not read as nothing.
-  if (value > 0 && Number(shown.replace(/[^\d.-]/g, "")) === 0) {
+  // A real but tiny value must not read as nothing. Same rounding as formatValue,
+  // checked on the number so it does not depend on the locale's digits or separators.
+  if (value > 0 && Math.floor(value * 10 ** decimals) === 0) {
     return `<${formatValue(10 ** -decimals, decimals)}${unit}`;
   }
-  return `${shown}${unit}`;
+  return `${formatValue(value, decimals)}${unit}`;
 }
 
 function prefersReducedMotion(): boolean {
