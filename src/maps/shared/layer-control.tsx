@@ -21,7 +21,6 @@ type LayerControlProps = {
   className?: string;
   /** DOM id for the control root (e.g. to exclude it from screenshots). */
   id?: string;
-  /** Currently selected base map. */
   baseMap: BaseMapStyle;
   onBaseMapChange: (style: BaseMapStyle) => void;
   /** Base map choices with preview thumbnails. */
