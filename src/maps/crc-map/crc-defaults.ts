@@ -18,7 +18,6 @@ import {
 } from "react-icons/md";
 import type { FieldInfo, LegendScaleKind, MapLayerStyle } from "./types";
 
-/** Risk score ramps (moved from shared/theme). */
 const RISK_COLOURS = [
   "#5b8f1f",
   "#67a432",

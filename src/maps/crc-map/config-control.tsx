@@ -78,7 +78,6 @@ type ConfigControlProps = {
   /** Whether the base map is drawn at all. */
   basemapVisible: boolean;
   onBasemapVisibilityChange: () => void;
-  /** Toggle a data layer on or off. */
   onLayerVisibilityChange: (layerId: string) => void;
   /**
    * `overlay` (default) floats the button over the upper corner of the nearest

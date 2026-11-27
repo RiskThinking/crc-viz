@@ -76,7 +76,6 @@ export function darken(colour: string, amount = 0.3): string {
   return `#${ch(16)}${ch(8)}${ch(0)}`;
 }
 
-/** Geometry-based style defaults for one layer. */
 export function defaultsFor(kind: MapLayerKind): MapLayerStyle {
   const fillColor = NEUTRAL_FILL[kind];
   return {

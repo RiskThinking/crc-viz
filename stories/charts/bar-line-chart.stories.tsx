@@ -166,7 +166,6 @@ export const LightTooltipLegendRight: Story = {
   args: { ...MultipleSeries.args, uiStyle: "light", legendPosition: "right" },
 };
 
-// Opt out of the gaps: bars touch the axes.
 export const NoAxisGaps: Story = {
   args: { ...HistogramBenchmark.args, edgePadding: 0, baselineGap: 0 },
 };

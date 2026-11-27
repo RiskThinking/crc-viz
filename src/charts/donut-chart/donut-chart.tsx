@@ -104,7 +104,6 @@ export const DEFAULT_DONUT_MIN_SHARE_PERCENT = 2;
 
 const OTHERS_ID = "__others__";
 const OTHERS_COLOR = THEME_COLORS["neutrals-mid-gray"];
-// Default rounding of each slice's corners, as on the Velo (Highcharts) donut.
 const SLICE_CORNER_RADIUS = 3;
 const DIMMED_OPACITY = 0.3;
 const NEUTRAL_DARK = "#595a5a";
@@ -257,7 +256,6 @@ export function DonutChart({
     };
   }, [visible, onSliceClick, animate, animationDuration]);
 
-  // A size set by the caller is used as is; otherwise the text scales with the ring.
   const size = (key: Exclude<keyof DonutFontSizes, "legend">, px: number, cqmin: number) => {
     const set = fontSizes?.[key];
     return set === undefined ? fluid(px, cqmin) : `${set}px`;
@@ -272,7 +270,6 @@ export function DonutChart({
         alignItems: "flex-start",
         justifyContent: "center",
         gap: 8,
-        // The gap sits on the side facing the ring.
         ...(legendPosition === "left" ? { paddingRight: legendGap } : { paddingLeft: legendGap }),
         maxWidth: "40%",
         flexShrink: 0,
@@ -300,7 +297,6 @@ export function DonutChart({
           right: "row",
           left: "row-reverse",
         }[legendPosition] as CSSProperties["flexDirection"],
-        // Ring and legend stay together and are centred in the container.
         justifyContent: "center",
         width: "100%",
         height: "100%",

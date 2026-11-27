@@ -35,7 +35,6 @@ export type MapLayerType =
 export type MapLayerTypeMeta = {
   /** Stable id — same as MapLayerType. */
   id: MapLayerType;
-  /** Short UI label. */
   label: string;
   /** Longer hint for tooltips. */
   description: string;
