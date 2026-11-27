@@ -230,6 +230,48 @@ import { BarLineChart } from "@climateriskcommons/crc-viz/charts";
 | `colorScheme` | `string \| string[]` | Colours for bar series without a `color`, as on `CurveChart`. Lines without a `color` use the default palette after its first entry. |
 | `onCategoryClick` | `(index: number, category: string) => void` | Called when a bar or line point is clicked. |
 
+### DonutChart
+
+`DonutChart` draws a thin ring of slices with the focus entity's name and figure in the middle, and a legend (underneath by default), as in the Velo attribution charts. Hovering a slice or its legend entry dims the others, bolds the legend entry and replaces the centre text with that slice's value; there is no floating tooltip. It fills its container, so give it a parent with a width and height (with the default legend, the ring takes the space above it).
+
+```tsx
+import { DonutChart } from "@climateriskcommons/crc-viz/charts";
+
+<div style={{ width: 420, height: 560 }}>
+  <DonutChart
+    title="Entity Name"
+    titleValue="6%"
+    label="FOCUS:"
+    slices={[
+      { id: "us", label: "United States", value: 76, color: "#4a18dc" },
+      { id: "ca", label: "Canada", value: 9, color: "#8ddaf4" },
+    ]}
+    onSliceClick={(slice) => console.log(slice.id)}
+  />
+</div>;
+```
+
+Slices under `minSharePercent` of the total (default 2%) are too thin to see or point at, so they are merged into one gray "Others" slice, shown on the ring and in the legend (it is hoverable but not clickable).
+
+| Prop | Type | Description |
+|---|---|---|
+| `slices` | `DonutSlice[]` | The slices (required): `{ id, label, value, color? }`. Without a `color`, slices take the default categorical palette in order. |
+| `title` | `string` | Name shown in the centre. Optional. Long names wrap and are cut off with "…" after two lines. |
+| `titleValue` | `string` | Figure under the title, e.g. a score. Optional: leave it out when there is nothing to show, and the centre shows just the name (without the trailing colon on hover). With neither `title` nor `titleValue`, the centre is empty until you hover, and the hovered view drops the dashed rule and entity block. |
+| `label` | `string` | Optional pill above the title, e.g. `"FOCUS:"` or `"BENCHMARK:"`. |
+| `legendPosition` | `string` | `"top"`, `"bottom"`, `"left"` or `"right"`, or `"none"` to hide the legend. Default `bottom`. Left and right lay the legend out as a vertical list. |
+| `hoverCaption` | `string` | Line above the hovered slice's name. Default `Attribution from`. |
+| `minSharePercent` | `number` | Merge slices below this share of the total (in percent) into "Others". Default `2`; `0` shows every slice. |
+| `othersLabel` | `string` | Name of the merged slice. Default `Others`. |
+| `unit`, `valueDecimals` | | Shown after a hovered slice's value, and its rounding (down). Defaults `%` and `0`. Non-zero values that round to zero show as `<1%`. |
+| `fontSizes` | `object` | Text sizes in px. `legend` (default `14`) stays fixed, so set it from the parent to suit the screen. Centre text scales with the ring until you set its size: `label` (pill), `title`, `titleValue` (default view, 14 / 14 / 44) and `hoverValue`, `hoverCaption`, `hoverName`, `hoverTitle`, `hoverTitleValue` (hovered view, 44 / 14 / 14 / 14 / 24). A size you set is used as is, so keep it small enough to fit inside the ring. |
+| `legendSwatchSize` | `number` | Side of the legend's colour squares in px. Default: 6/7 of the legend font size (`12` at the default `14`), so it follows `fontSizes.legend`. |
+| `cornerRadius` | `number` | Rounding of each slice's corners in px; `0` for square corners. Default `3`. |
+| `sliceGap` | `number` | White gap between slices, in px. Default `2`. |
+| `legendGap` | `number` | Space between the ring and the legend, in px. Default `24`. |
+| `animate`, `animationDuration` | `boolean`, `number` | `animate` sweeps the ring in on first render (hovering never replays it; skipped for reduced motion). Default `false`. `animationDuration` is in ms, default `800`. |
+| `onSliceClick` | `(slice: DonutSlice) => void` | Called when a slice or its legend entry is clicked. |
+
 ## Development
 
 ```bash
