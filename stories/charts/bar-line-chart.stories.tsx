@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 
 import { BarLineChart } from "../../src/charts";
+import { ResizableBox } from "./resizable-box";
 
 const meta = {
   title: "charts/BarLineChart",
@@ -181,4 +182,16 @@ export const TooltipAllSeries: Story = {
 // Stepped lines have no points to hover, so this is the only mode that lists them.
 export const TooltipAllSeriesStepped: Story = {
   args: { ...HistogramBenchmark.args, tooltipMode: "category" },
+};
+
+// Drag the bottom-right corner to resize: the chart fills whatever box it is in.
+export const Responsive: Story = {
+  args: { ...MultipleSeries.args },
+  decorators: [
+    (Story) => (
+      <ResizableBox width={720} height={420} minWidth={280} minHeight={220}>
+        <Story />
+      </ResizableBox>
+    ),
+  ],
 };

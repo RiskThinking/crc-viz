@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 
 import { CurveChart } from "../../src/charts";
+import { ResizableBox } from "./resizable-box";
 import baselineVsFuture from "./data/baseline-vs-future.json";
 import floodCells from "./data/flood-cells.json";
 import heatHorizons from "./data/heat-horizons.json";
@@ -123,4 +124,16 @@ export const LegendRight: Story = {
 
 export const NoLegend: Story = {
   args: { ...BaselineVsFuture.args, legendPosition: "none" },
+};
+
+// Drag the bottom-right corner to resize: the chart fills whatever box it is in.
+export const Responsive: Story = {
+  args: { ...CrcStyledSeries.args },
+  decorators: [
+    (Story) => (
+      <ResizableBox width={720} height={420} minWidth={280} minHeight={220}>
+        <Story />
+      </ResizableBox>
+    ),
+  ],
 };
