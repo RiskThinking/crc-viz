@@ -115,7 +115,6 @@ const ColumnLegendSymbol: React.FC<{
       height={svgH}
       viewBox={`0 0 ${svgW} ${svgH}`}
     >
-      {/* Sides under the top face (hex plan extruded). */}
       <polygon points={sideLeft} fill={body} />
       <polygon points={sideLeft} fill={sideLeftShade} />
       <polygon points={sideFront} fill={body} />
@@ -124,7 +123,6 @@ const ColumnLegendSymbol: React.FC<{
       ) : null}
       <polygon points={sideRight} fill={body} />
       <polygon points={sideRight} fill={sideRightShade} />
-      {/* Hexagonal top — horizontal cross-section. */}
       <polygon
         points={hexagonPoints(cx, topCy, radiusX, radiusY)}
         fill={topFace}

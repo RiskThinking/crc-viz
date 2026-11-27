@@ -64,7 +64,7 @@ function withGeometry(f: Feature): Feature | null {
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
     return { ...f, geometry: { type: "Point", coordinates: [lon, lat] } };
   }
-  return null; // nothing to place on the map
+  return null;
 }
 
 /**

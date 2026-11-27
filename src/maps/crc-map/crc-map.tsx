@@ -345,7 +345,6 @@ export default function CRCMapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, url, crcData]);
 
-  // GeoJSON / JSON: read, normalise to features, and discover the layers.
   useEffect(() => {
     if (mode !== "data") return;
     let cancelled = false;
@@ -390,7 +389,6 @@ export default function CRCMapView({
     [discovered, overrides, layerOrder, crcData, edits],
   );
 
-  // Report the resolved layers (edits applied) to an outside controller.
   const onLayersChangeRef = useRef(onLayersChange);
   onLayersChangeRef.current = onLayersChange;
   useEffect(() => {
@@ -509,7 +507,6 @@ export default function CRCMapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geoBounds, bbox]);
 
-  /** Fit to the extent of the features currently loaded from the archive. */
   function fitToDataExtent() {
     const map = mapRef.current?.getMap();
     if (!map) return;
@@ -649,7 +646,6 @@ export default function CRCMapView({
     }
     if (!isClusterPin) delete hoverProps.count;
   }
-  // No alias given: show the field name with underscores as spaces.
   for (const key of Object.keys(hoverProps)) {
     visKeyDefaults.aliases[key] ??= PERCENTILE_KEY.test(key)
       ? percentileTitle(key)
@@ -856,7 +852,6 @@ export default function CRCMapView({
           (hoverTooltip.valueKeys ? true : !isIdKey(k)),
       )
     : [];
-  // Nothing to show (no rows, name, coordinates or footer): no tooltip at all.
   const hasTooltipContent =
     tooltipValueKeys.length > 0 ||
     Boolean(superTitleText) ||
