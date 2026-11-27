@@ -173,8 +173,15 @@ export function DonutChart({
   onSliceClick,
 }: DonutChartProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  // Only the first draw animates; hover redraws must not replay it.
-  const introDone = useRef(false);
+  // Only the first draw animates. The sweep starts when the chart is created, so
+  // from the first effect on, every later redraw (a hover, new slices) is instant.
+  const introStarted = useRef(false);
+  useEffect(() => {
+    introStarted.current = true;
+    return () => {
+      introStarted.current = false;
+    };
+  }, []);
 
   const visible = useMemo(() => {
     const coloured = slices.map((slice, i) => ({
@@ -231,10 +238,7 @@ export function DonutChart({
       maintainAspectRatio: false,
       animation: {
         duration: () =>
-          animate && !introDone.current && !prefersReducedMotion() ? animationDuration : 0,
-        onComplete: () => {
-          introDone.current = true;
-        },
+          animate && !introStarted.current && !prefersReducedMotion() ? animationDuration : 0,
       },
       cutout: "80%",
       layout: { padding: 4 },
