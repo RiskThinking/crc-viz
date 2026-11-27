@@ -109,6 +109,7 @@ const DIMMED_OPACITY = 0.3;
 const NEUTRAL_DARK = "#595a5a";
 // The ring is as wide as the box's shorter side, so the centre text's width limit
 // follows that, not the box's width, which can be much larger in a short, wide box.
+const HOVER_FADE_MS = 150;
 const CENTRE_MAX_WIDTH = "62cqmin";
 
 // Centre text scales with the ring: px at full size, cqmin when the chart is small.
@@ -231,6 +232,7 @@ export function DonutChart({
   }, [visible, activeId, sliceGap, cornerRadius]);
 
   const options = useMemo<ChartOptions<"doughnut">>(() => {
+    const hoverFadeDuration = () => (prefersReducedMotion() ? 0 : HOVER_FADE_MS);
     const sliceAt = (elements: { index: number }[]) =>
       elements.length ? visible[elements[0].index] ?? null : null;
     return {
@@ -240,6 +242,9 @@ export function DonutChart({
         duration: () =>
           animate && !introStarted.current && !prefersReducedMotion() ? animationDuration : 0,
       },
+      // Hover dimming fades quickly, independent of the intro length.
+      animations: { colors: { duration: hoverFadeDuration } },
+      transitions: { active: { animation: { duration: hoverFadeDuration } } },
       cutout: "80%",
       layout: { padding: 4 },
       events: ["mousemove", "mouseout", "click", "touchstart", "touchmove"],

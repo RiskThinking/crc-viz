@@ -232,7 +232,7 @@ import { BarLineChart } from "@climateriskcommons/crc-viz/charts";
 
 ### DonutChart
 
-`DonutChart` draws a thin ring of slices with the focus entity's name and figure in the middle, and a legend (underneath by default), as in the Velo attribution charts. Hovering a slice or its legend entry dims the others, bolds the legend entry and replaces the centre text with that slice's value; there is no floating tooltip. It fills its container, so give it a parent with a width and height (with the default legend, the ring takes the space above it).
+`DonutChart` draws a thin ring of slices with the focus entity's name and figure in the middle, and a legend (underneath by default), as in the Velo attribution charts. Hovering a slice or its legend entry fades the others to a dimmed shade (about 150 ms), bolds the legend entry and replaces the centre text with that slice's value; there is no floating tooltip. It fills its container, so give it a parent with a width and height (with the default legend, the ring takes the space above it).
 
 ```tsx
 import { DonutChart } from "@climateriskcommons/crc-viz/charts";
@@ -269,7 +269,7 @@ Slices under `minSharePercent` of the total (default 2%) are too thin to see or 
 | `cornerRadius` | `number` | Rounding of each slice's corners in px; `0` for square corners. Default `3`. |
 | `sliceGap` | `number` | White gap between slices, in px. Default `2`. |
 | `legendGap` | `number` | Space between the ring and the legend, in px. Default `24`. |
-| `animate`, `animationDuration` | `boolean`, `number` | `animate` sweeps the ring in on first render (hovering never replays it; skipped for reduced motion). Default `false`. `animationDuration` is in ms, default `800`. |
+| `animate`, `animationDuration` | `boolean`, `number` | `animate` sweeps the ring in on first render (hovering never replays it). The short hover fade is separate from this and not affected by `animationDuration`. Both are skipped for reduced motion. Default `false`. `animationDuration` is in ms, default `800`. |
 | `onSliceClick` | `(slice: DonutSlice) => void` | Called when a slice or its legend entry is clicked. |
 
 ## Development
