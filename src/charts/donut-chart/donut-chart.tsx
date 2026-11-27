@@ -1,6 +1,6 @@
 import { ArcElement, Chart as ChartJS, DoughnutController, type ChartOptions } from "chart.js";
 import { color as parseColor } from "d3-color";
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Doughnut } from "react-chartjs-2";
 import { THEME_COLORS } from "../../maps/shared/theme";
 import {
@@ -108,7 +108,9 @@ const OTHERS_COLOR = THEME_COLORS["neutrals-mid-gray"];
 const SLICE_CORNER_RADIUS = 3;
 const DIMMED_OPACITY = 0.3;
 const NEUTRAL_DARK = "#595a5a";
-const CENTRE_MAX_WIDTH = "62%";
+// The ring is as wide as the box's shorter side, so the centre text's width limit
+// follows that, not the box's width, which can be much larger in a short, wide box.
+const CENTRE_MAX_WIDTH = "62cqmin";
 
 // Centre text scales with the ring: px at full size, cqmin when the chart is small.
 const fluid = (px: number, cqmin: number) => `min(${px}px, ${cqmin}cqmin)`;
@@ -193,10 +195,16 @@ export function DonutChart({
   }, [slices, minSharePercent, othersLabel]);
 
   const hovered = visible.find((s) => s.id === hoveredId) ?? null;
+  // Everything keys off the slice that is actually on screen, so a hovered id that
+  // has since gone (slices changed, or it merged into "Others") dims nothing.
+  const activeId = hovered?.id ?? null;
+  useEffect(() => {
+    if (hoveredId && !hovered) setHoveredId(null);
+  }, [hoveredId, hovered]);
 
   const data = useMemo(() => {
     const dim = (s: { id: string; color: string }) =>
-      hoveredId && hoveredId !== s.id ? withOpacity(s.color, DIMMED_OPACITY) : s.color;
+      activeId && activeId !== s.id ? withOpacity(s.color, DIMMED_OPACITY) : s.color;
     return {
       labels: visible.map((s) => s.label),
       datasets: [
@@ -214,7 +222,7 @@ export function DonutChart({
         },
       ],
     };
-  }, [visible, hoveredId, sliceGap, cornerRadius]);
+  }, [visible, activeId, sliceGap, cornerRadius]);
 
   const options = useMemo<ChartOptions<"doughnut">>(() => {
     const sliceAt = (elements: { index: number }[]) =>
@@ -477,7 +485,7 @@ export function DonutChart({
               fontSize: legendFontSize,
               color: "#000",
               cursor: onSliceClick && slice.id !== OTHERS_ID ? "pointer" : "default",
-              fontWeight: hoveredId === slice.id ? 700 : 400,
+              fontWeight: activeId === slice.id ? 700 : 400,
             }}
           >
             <span
