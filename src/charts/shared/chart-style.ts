@@ -32,3 +32,20 @@ export type ChartFontSizes = {
   /** Legend entries. Default 14. */
   legend?: number;
 };
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Axis title with its unit: "Title (unit)". A title that already mentions the
+ * unit ("Depth (m)", "Share of items in %") is left alone, and without a title
+ * the unit alone is shown in brackets. Returns undefined when there is neither.
+ */
+export function withUnit(title: string | undefined, unit: string | undefined): string | undefined {
+  if (!unit) return title;
+  if (!title) return `(${unit})`;
+  // Words are matched whole, so unit "m" is not found inside "Rainfall".
+  const mentioned = /^\w/.test(unit) && /\w$/.test(unit)
+    ? new RegExp(`(^|\\W)${escapeRegExp(unit)}(\\W|$)`, "i").test(title)
+    : title.includes(unit);
+  return mentioned ? title : `${title} (${unit})`;
+}
