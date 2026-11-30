@@ -1,82 +1,82 @@
 {
-  "title": "Hot days, one grid cell",
-  "xTitle": "Return period (years)",
-  "yTitle": "Hot days / year",
-  "source": "Curves from a CRC Open hot-days sample (SSP5-8.5), evaluated with crc_sdk curve_quantiles",
+  "title": "Illustrative curves, two periods",
+  "xTitle": "Level",
+  "yTitle": "Value",
+  "source": "Synthetic gumbel_r curves (location 2 / 26, scale 6 / 22); not real data",
   "series": [
     {
-      "id": "2050",
-      "label": "2050 (SSP5-8.5)",
+      "id": "first",
+      "label": "Series A",
       "points": [
         {
           "x": 2,
-          "y": 2.204
+          "y": 4.199
         },
         {
           "x": 5,
-          "y": 9.437
+          "y": 11.0
         },
         {
           "x": 10,
-          "y": 14.909
+          "y": 15.502
         },
         {
           "x": 25,
-          "y": 22.142
+          "y": 21.191
         },
         {
           "x": 50,
-          "y": 27.614
+          "y": 25.412
         },
         {
           "x": 100,
-          "y": 33.086
+          "y": 29.601
         },
         {
           "x": 250,
-          "y": 40.319
+          "y": 35.117
         },
         {
           "x": 500,
-          "y": 45.791
+          "y": 39.282
         }
       ]
     },
     {
-      "id": "2090",
-      "label": "2090 (SSP5-8.5)",
+      "id": "last",
+      "label": "Series C",
       "points": [
         {
           "x": 2,
-          "y": 25.81
+          "y": 34.063
         },
         {
           "x": 5,
-          "y": 47.125
+          "y": 58.999
         },
         {
           "x": 10,
-          "y": 61.509
+          "y": 75.508
         },
         {
           "x": 25,
-          "y": 79.78
+          "y": 96.368
         },
         {
           "x": 50,
-          "y": 93.363
+          "y": 111.843
         },
         {
           "x": 100,
-          "y": 106.856
+          "y": 127.203
         },
         {
           "x": 250,
-          "y": 124.629
+          "y": 147.428
         },
         {
           "x": 500,
-          "y": 138.052
+          "y": 162.699
         }
       ]
     }

@@ -21,53 +21,53 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Illustrative data: share of assets per loss band.
-const categories = ["0-10%", "10-20%", "20-30%", "30-40%", "40-50%", "50-60%"];
-const share2050 = [42, 27, 15, 9, 5, 2];
-const share2090 = [30, 28, 20, 12, 7, 3];
+// Illustrative data: share of items per band.
+const categories = ["0-10", "10-20", "20-30", "30-40", "40-50", "50-60"];
+const shareA = [42, 27, 15, 9, 5, 2];
+const shareB = [30, 28, 20, 12, 7, 3];
 // Benchmark shares on the same scale as the bars.
-const benchmark2050 = [35, 30, 18, 10, 5, 2];
-const benchmark2090 = [26, 27, 22, 14, 8, 3];
+const benchmarkA = [35, 30, 18, 10, 5, 2];
+const benchmarkB = [26, 27, 22, 14, 8, 3];
 
 export const BarsAndLine: Story = {
   args: {
     categories,
-    bars: [{ id: "2050", label: "2050", values: share2050 }],
-    lines: [{ id: "bench", label: "Benchmark", values: benchmark2050 }],
-    categoryTitle: "Loss band",
-    valueTitle: "Share of assets",
+    bars: [{ id: "a", label: "Series A", values: shareA }],
+    lines: [{ id: "bench", label: "Benchmark", values: benchmarkA }],
+    categoryTitle: "Band",
+    valueTitle: "Share of items",
     unit: "%",
     valueDecimals: 0,
   },
 };
 
-// As in the Velo distribution chart: bars for the focus entity, and a stepped,
-// filled outline for a benchmark whose steps sit on the bar edges.
+// Bars for a focus series, and a stepped, filled outline for a benchmark whose
+// steps sit on the bar edges.
 export const SteppedBenchmarkLine: Story = {
   args: {
     categories,
-    bars: [{ id: "focus", label: "Portfolio", values: share2050 }],
+    bars: [{ id: "focus", label: "Focus", values: shareA }],
     lines: [
       {
         id: "benchmark",
         label: "Benchmark",
-        values: benchmark2090,
+        values: benchmarkB,
         stepped: true,
         fill: true,
         color: "#0d9488",
       },
     ],
-    categoryTitle: "Loss band",
-    valueTitle: "Share of assets",
+    categoryTitle: "Band",
+    valueTitle: "Share of items",
     unit: "%",
     valueDecimals: 0,
   },
 };
 
-// Matches the Velo "tail risk asset damage" distribution: bars coloured per bin,
-// translucent and touching, over a stepped benchmark outline.
+// A histogram look: bars coloured per bin, translucent and touching, over a
+// stepped benchmark outline.
 const bins = Array.from({ length: 20 }, (_, i) => `${i * 5}-${i * 5 + 5}%`);
-const entityShares = [1, 1.6, 11.3, 33.8, 32.6, 11.3, 3.6, 1.4, 0.8, 1.2, 0.6, 0.4, 0, 0, 0.2, 0.5, 1, 1.8, 2.6, 4];
+const focusShares = [1, 1.6, 11.3, 33.8, 32.6, 11.3, 3.6, 1.4, 0.8, 1.2, 0.6, 0.4, 0, 0, 0.2, 0.5, 1, 1.8, 2.6, 4];
 const benchmarkShares = [6, 2.5, 1.4, 4.5, 13.8, 18.2, 22.2, 21.8, 12.9, 4, 1, 0.5, 0.3, 0.2, 0.4, 0.8, 1.5, 2.2, 3.5, 5];
 const binRamp = [
   "#f9d5b8", "#f6c4a0", "#f3b48a", "#eda782", "#ea9568", "#e47e55", "#e06a45", "#dc5a38", "#d84f30", "#cf4a2c",
@@ -77,7 +77,7 @@ const binRamp = [
 export const HistogramBenchmark: Story = {
   args: {
     categories: bins,
-    bars: [{ id: "entity", label: "Entity", values: entityShares, color: binRamp, opacity: 0.75 }],
+    bars: [{ id: "focus", label: "Focus", values: focusShares, color: binRamp, opacity: 0.75 }],
     lines: [
       {
         id: "benchmark",
@@ -90,8 +90,8 @@ export const HistogramBenchmark: Story = {
     ],
     barWidth: 0.93,
     valueTickSuffix: "%",
-    categoryTitle: "Tail Risk Asset Damage",
-    valueTitle: "Share of assets",
+    categoryTitle: "Bin",
+    valueTitle: "Share of items",
     unit: "%",
     valueDecimals: 1,
   },
@@ -105,15 +105,15 @@ export const MultipleSeries: Story = {
   args: {
     categories,
     bars: [
-      { id: "2050", label: "2050", values: share2050 },
-      { id: "2090", label: "2090", values: share2090 },
+      { id: "a", label: "Series A", values: shareA },
+      { id: "b", label: "Series B", values: shareB },
     ],
     lines: [
-      { id: "bench2050", label: "Benchmark 2050", values: benchmark2050 },
-      { id: "bench2090", label: "Benchmark 2090", values: benchmark2090, dashed: true },
+      { id: "benchA", label: "Benchmark A", values: benchmarkA },
+      { id: "benchB", label: "Benchmark B", values: benchmarkB, dashed: true },
     ],
-    categoryTitle: "Loss band",
-    valueTitle: "Share of assets",
+    categoryTitle: "Band",
+    valueTitle: "Share of items",
     unit: "%",
     valueDecimals: 0,
   },
@@ -136,7 +136,7 @@ export const StackedHorizontalWithLine: Story = {
       {
         id: "total",
         label: "Total",
-        values: share2050.map((v, i) => v + share2090[i]),
+        values: shareA.map((v, i) => v + shareB[i]),
       },
     ],
   },
@@ -150,8 +150,8 @@ export const MissingValues: Story = {
   args: {
     ...MultipleSeries.args,
     bars: [
-      { id: "2050", label: "2050", values: share2050 },
-      { id: "2090", label: "2090", values: [30, null, 20, 12, null, 3] },
+      { id: "a", label: "Series A", values: shareA },
+      { id: "b", label: "Series B", values: [30, null, 20, 12, null, 3] },
     ],
   },
 };
