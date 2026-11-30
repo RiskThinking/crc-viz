@@ -69,14 +69,12 @@ Interaction.modes.barLineCategory = (chart, event) => {
   if (!scale || !chart.isPointInArea({ x: event.x as number, y: event.y as number })) {
     return [];
   }
+  const count = chart.data.labels?.length ?? 0;
+  const value = scale.getValueForPixel((axis === "x" ? event.x : event.y) as number) as number;
+  // The edgePadding space past the first and last bands belongs to no category.
+  if (count === 0 || value < -0.5 || value > count - 0.5) return [];
   // The very edge of the last band rounds one past it.
-  const index = Math.max(
-    0,
-    Math.min(
-      Math.round(scale.getValueForPixel((axis === "x" ? event.x : event.y) as number) as number),
-      (chart.data.labels?.length ?? 1) - 1,
-    ),
-  );
+  const index = Math.max(0, Math.min(Math.round(value), count - 1));
   const items: InteractionItem[] = [];
   chart.data.datasets.forEach((_, datasetIndex) => {
     if (!chart.isDatasetVisible(datasetIndex)) return;
@@ -605,7 +603,15 @@ export function BarLineChart({
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
-      <Chart type="bar" data={data} options={options} plugins={PLUGINS} />
+      <Chart
+        // Remount on orientation change: Chart.js keeps each dataset's parsed
+        // {x, y} values, so swapping axes in place makes them read each other.
+        key={orientation}
+        type="bar"
+        data={data}
+        options={options}
+        plugins={PLUGINS}
+      />
     </div>
   );
 }

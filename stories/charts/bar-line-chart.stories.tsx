@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { useState } from "react";
 
 import { BarLineChart } from "../../src/charts";
 import { ResizableBox } from "./resizable-box";
@@ -193,4 +194,61 @@ export const Responsive: Story = {
       </ResizableBox>
     ),
   ],
+};
+
+// Regression: toggling orientation on a mounted chart must re-render correctly.
+export const OrientationToggle: Story = {
+  args: { ...MultipleSeries.args },
+  render: function Render(args) {
+    const [orientation, setOrientation] = useState<"vertical" | "horizontal">(
+      "vertical",
+    );
+    return (
+      <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+        <div
+          role="group"
+          aria-label="Orientation"
+          style={{
+            alignSelf: "flex-start",
+            display: "inline-flex",
+            padding: 3,
+            marginBottom: 12,
+            gap: 2,
+            background: "#eef0f3",
+            borderRadius: 8,
+            font: "500 13px system-ui, sans-serif",
+          }}
+        >
+          {(["vertical", "horizontal"] as const).map((value) => {
+            const active = orientation === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setOrientation(value)}
+                style={{
+                  padding: "6px 14px",
+                  border: 0,
+                  borderRadius: 6,
+                  cursor: "pointer",
+                  font: "inherit",
+                  textTransform: "capitalize",
+                  color: active ? "#111827" : "#6b7280",
+                  background: active ? "#fff" : "transparent",
+                  boxShadow: active ? "0 1px 2px rgba(0,0,0,.15)" : "none",
+                  transition: "background .15s, color .15s",
+                }}
+              >
+                {value}
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <BarLineChart {...args} orientation={orientation} />
+        </div>
+      </div>
+    );
+  },
 };
