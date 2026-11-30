@@ -37,6 +37,10 @@ import {
   MAX_RAMP_SERIES,
   RAMP_COLOR_SCHEME,
   rampColours,
+  type ReferenceLine,
+  referenceLinesPlugin,
+  legendGapPlugin,
+  withUnit,
 } from "../shared";
 
 ChartJS.register(
@@ -117,6 +121,10 @@ export type BarSeries = {
   color?: string | readonly string[];
   /** Bar opacity from 0 to 1, so overlapping bars and lines stay readable. Default 1. */
   opacity?: number;
+  /** Outline colour of each bar. Default: the bar colour, which hides the outline. */
+  borderColor?: string;
+  /** Outline width in px. Default 0. A thin white outline separates overlapping bars. */
+  borderWidth?: number;
   /** One value per category, in category order. `null` leaves a gap. */
   values: (number | null)[];
 };
@@ -156,6 +164,11 @@ export type BarLineChartProps = {
    */
   barWidth?: number;
   /**
+   * Share of its slot that each bar fills, from 0 to 1. 1 makes neighbouring
+   * bars touch, so any gap between them comes from `borderWidth`. Default 0.95.
+   */
+  barPercentage?: number;
+  /**
    * Empty space before the first and after the last category, in category
    * widths, so the bars do not touch the axes. 0 turns it off. Default 0.25.
    */
@@ -166,6 +179,28 @@ export type BarLineChartProps = {
    * when data goes below zero. 0 turns it off. Default 3.
    */
   baselineGap?: number;
+  /**
+   * Draw the bar series on top of one another, each at full category width,
+   * instead of side by side. Pair with `opacity` so they stay readable, as in
+   * an overlaid histogram. Default false.
+   */
+  overlap?: boolean;
+  /**
+   * Vertical (or, horizontal orientation, horizontal) lines across the plot,
+   * positioned in category-index units: 0 is the centre of the first category,
+   * 0.5 the edge between the first and second, and fractions in between work.
+   */
+  referenceLines?: ReferenceLine[];
+  /**
+   * Show at most this many category labels, skipping evenly. Without it every
+   * category is labelled, which suits a handful of categories but not dozens
+   * of histogram bins.
+   */
+  maxCategoryTicks?: number;
+  /** Extra space in px between the legend and the plot. Default 0. */
+  legendGap?: number;
+  /** Show the tooltip on hover. Default true. */
+  showTooltip?: boolean;
   /** Show the tick marks on the x axis, beside its labels. Default false. */
   showXTicks?: boolean;
   /** Show the tick marks on the y axis, beside its labels. Default false. */
@@ -336,7 +371,7 @@ const legendRampPlugin: Plugin = {
   },
 };
 
-const PLUGINS = [stepOutlinePlugin, legendRampPlugin];
+const PLUGINS = [stepOutlinePlugin, legendRampPlugin, referenceLinesPlugin, legendGapPlugin];
 
 export function BarLineChart({
   categories,
@@ -345,8 +380,14 @@ export function BarLineChart({
   orientation = "vertical",
   stacked = false,
   barWidth = 0.8,
+  barPercentage = 0.95,
   edgePadding = 0.25,
   baselineGap = 3,
+  overlap = false,
+  showTooltip = true,
+  legendGap = 0,
+  referenceLines,
+  maxCategoryTicks,
   valueTickSuffix = "",
   tooltipMode = "point",
   showXTicks = false,
@@ -388,10 +429,11 @@ export function BarLineChart({
         label: s.label,
         data: s.values,
         backgroundColor: colour,
-        borderColor: colour,
-        borderWidth: 0,
+        borderColor: s.borderColor ?? colour,
+        borderWidth: s.borderWidth ?? 0,
         categoryPercentage: singleCategoryScale * barWidth,
-        barPercentage: 0.95,
+        barPercentage,
+        ...(overlap ? { grouped: false } : {}),
         // Lines are drawn on top of the bars.
         order: 1,
       };
@@ -424,7 +466,7 @@ export function BarLineChart({
       };
     });
     return { labels: categories, datasets: [...barSets, ...lineSets] };
-  }, [categories, bars, lines, colorScheme, horizontal, barWidth, stacked, edgePadding]);
+  }, [categories, bars, lines, colorScheme, horizontal, barWidth, barPercentage, stacked, edgePadding, overlap]);
 
   const tickSize = fontSizes?.tick ?? DEFAULT_FONT_SIZES.tick;
   const titleSize = fontSizes?.title ?? DEFAULT_FONT_SIZES.title;
@@ -433,6 +475,7 @@ export function BarLineChart({
   const options = useMemo<ChartOptions<"bar" | "line">>(() => {
     // x and y are the physical axes; which one carries the categories depends
     // on the orientation.
+    const valueAxisTitle = withUnit(valueTitle, unit);
     const categoryTicks = horizontal ? showYTicks : showXTicks;
     const valueTicks = horizontal ? showXTicks : showYTicks;
     const categoryAxis = {
@@ -444,7 +487,13 @@ export function BarLineChart({
         text: categoryTitle,
         ...titleStyle(titleSize),
       },
-      ticks: { ...TICK_STYLE, font: textFont(tickSize, 300), padding: 8, autoSkip: false },
+      ticks: {
+        ...TICK_STYLE,
+        font: textFont(tickSize, 300),
+        padding: 8,
+        autoSkip: maxCategoryTicks !== undefined,
+        ...(maxCategoryTicks !== undefined ? { maxTicksLimit: maxCategoryTicks } : {}),
+      },
       border: { color: AXIS_BORDER_COLOUR },
       // No gridlines on the category axis; its tick marks are drawn by the
       // grid, so keep the grid on but only for the marks.
@@ -471,8 +520,8 @@ export function BarLineChart({
       stacked,
       beginAtZero: true,
       title: {
-        display: Boolean(valueTitle),
-        text: valueTitle,
+        display: Boolean(valueAxisTitle),
+        text: valueAxisTitle,
         ...titleStyle(titleSize),
       },
       ticks: {
@@ -554,15 +603,23 @@ export function BarLineChart({
               }),
           },
         },
+        legendGap,
+        referenceLines: {
+          lines: referenceLines,
+          axis: horizontal ? "y" : "x",
+          fontSize: tickSize,
+        },
         tooltip: {
           enabled: false,
-          external: createBarLineTooltip({
-            uiStyle,
-            orientation,
-            anchorOnCategory: tooltipMode === "category",
-            unit,
-            valueDecimals,
-          }),
+          external: showTooltip
+            ? createBarLineTooltip({
+                uiStyle,
+                orientation,
+                anchorOnCategory: tooltipMode === "category",
+                unit,
+                valueDecimals,
+              })
+            : undefined,
         },
       },
       onClick: (_, elements) => {
@@ -593,6 +650,10 @@ export function BarLineChart({
     showYTicks,
     edgePadding,
     baselineGap,
+    referenceLines,
+    maxCategoryTicks,
+    showTooltip,
+    legendGap,
     uiStyle,
     legendPosition,
     tickSize,
