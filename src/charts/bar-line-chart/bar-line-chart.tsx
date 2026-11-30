@@ -231,14 +231,12 @@ function drawStepOutline(chart: ChartJS, datasetIndex: number, part: "fill" | "o
     const count = dataset.data.length;
     if (!categoryScale || !valueScale || count === 0) return;
     const centre = (i: number) => categoryScale.getPixelForValue(i);
-    // Pixel direction of increasing category index, and half a band.
-    const direction = count > 1 && centre(1) < centre(0) ? -1 : 1;
-    const half =
-      (count > 1
-        ? Math.abs(centre(1) - centre(0))
-        : horizontal
-          ? chartArea.height
-          : chartArea.width) / 2;
+    // Pixel direction of increasing category index, and half a band. The scale
+    // accepts positions past the last category, so one category still gets its
+    // real band (the axis is wider than the data when edgePadding is set).
+    const bandStep = centre(1) - centre(0);
+    const direction = bandStep < 0 ? -1 : 1;
+    const half = Math.abs(bandStep) / 2;
     const base = valueScale.getPixelForValue(0);
     const at = (along: number, value: number) =>
       horizontal ? { x: value, y: along } : { x: along, y: value };
@@ -376,6 +374,10 @@ export function BarLineChart({
       opacity === undefined || opacity >= 1
         ? c
         : (parseColor(c)?.copy({ opacity }).formatRgb() ?? c);
+    // Chart.js sizes a lone category's bars from the whole axis, not from its
+    // band, so shrink them by the edge padding to match charts with many categories.
+    const singleCategoryScale =
+      categories.length === 1 && edgePadding > 0 ? 1 / (1 + 2 * edgePadding) : 1;
     const barSets = bars.map((s, index) => {
       const fallback =
         ramp?.[index] ?? DEFAULT_CURVE_COLORS[index % DEFAULT_CURVE_COLORS.length];
@@ -390,7 +392,7 @@ export function BarLineChart({
         backgroundColor: colour,
         borderColor: colour,
         borderWidth: 0,
-        categoryPercentage: barWidth,
+        categoryPercentage: singleCategoryScale * barWidth,
         barPercentage: 0.95,
         // Lines are drawn on top of the bars.
         order: 1,
@@ -424,7 +426,7 @@ export function BarLineChart({
       };
     });
     return { labels: categories, datasets: [...barSets, ...lineSets] };
-  }, [categories, bars, lines, colorScheme, horizontal, barWidth, stacked]);
+  }, [categories, bars, lines, colorScheme, horizontal, barWidth, stacked, edgePadding]);
 
   const tickSize = fontSizes?.tick ?? DEFAULT_FONT_SIZES.tick;
   const titleSize = fontSizes?.title ?? DEFAULT_FONT_SIZES.title;
