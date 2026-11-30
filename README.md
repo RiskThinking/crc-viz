@@ -1,6 +1,6 @@
 # crc-viz
 
-A shared library of reusable data visualization components for Risk Thinking AI products.
+A shared library of reusable data visualization components for Climate Risk Commons (CRC) and RiskThinking.ai products.
 
 Components are grouped by type, and consumers import only what they use, so unused code stays out of their bundles. Maps and charts are available today.
 
@@ -146,6 +146,10 @@ What the Settings panel changes on one layer. `edits` is a record of these keyed
 
 ## Charts
 
+Import charts from `@climateriskcommons/crc-viz/charts`: `CurveChart`, `BarLineChart`, `DensityAreaChart`, `HistogramChart`, `RidgelineChart` and `DonutChart`. Every chart fills its container, so give it a parent with a height. Except for the donut chart, which has its own hover readout, they share one tooltip look (the map tooltip's) and a `showTooltip` prop to turn it off. `RidgelineChart` is drawn with d3 as SVG; the others use Chart.js.
+
+A chart's `unit` is always shown on its value axis: `Title (unit)` is added to the axis title unless the title already mentions the unit (`"Depth (m)"` stays as it is), and a unit without a title shows just `(unit)`. Since 0.5.0 this also applies to `CurveChart` and `BarLineChart`, so an existing chart that passes `unit` and a title now shows "Title (unit)".
+
 `CurveChart` draws one or more line series on a shared x/y plot, with a tooltip, legend and optional reference lines. Give it a parent with a height, because it fills its container.
 
 ```tsx
@@ -172,12 +176,13 @@ import { CurveChart } from "@climateriskcommons/crc-viz/charts";
 | `xScale` | `string` | X axis scale: `"log"` or `"linear"`. Default `linear`. |
 | `formatX` | `(x: number) => string` | Tooltip heading for an x value. Default: the x value. |
 | `xTitle`, `yTitle` | `string` | Axis titles. |
-| `unit` | `string` | Shown after the value in the tooltip. |
+| `unit` | `string` | Shown after the value in the tooltip, and added to the y axis title (see above). |
 | `valueDecimals` | `number` | Round tooltip values down to this many decimals (0 = whole number). |
 | `markers` | `{ x: number; label: string }[]` | Vertical reference lines at the given x values. |
 | `fontSizes` | `{ tick?: number; title?: number; legend?: number }` | Text sizes in px. Defaults 13, 14 and 14. |
 | `legendPosition` | `string` | `"top"`, `"bottom"`, `"left"` or `"right"`, or `"none"` to hide the legend. Default `top`. |
 | `uiStyle` | `"dark" \| "light"` | Tooltip theme, as on the map tooltip. Default `dark`. |
+| `showTooltip` | `boolean` | Show the tooltip on hover. Default `true`. |
 | `tooltipMode` | `string` | `"point"` shows only the hovered dot; `"x"` shows every series' value at the hovered x. Default `point`. |
 | `colorScheme` | `string \| string[]` | Colours for series that set no `color`: a colour scheme id (e.g. `softBlue`) or a list of colours, spread along the ramp in series order. Without it, up to three series use the `softBlue` ramp and four or more use the default categorical palette. |
 
@@ -214,21 +219,102 @@ import { BarLineChart } from "@climateriskcommons/crc-viz/charts";
 | Prop | Type | Description |
 |---|---|---|
 | `categories` | `string[]` | Category labels, shared by every series (required). |
-| `bars` | `BarSeries[]` | Bar series (required): `{ id, label, values, color?, opacity? }`. `values` has one entry per category; `null` leaves a gap. `color` is one colour or an array with one colour per category; `opacity` (0 to 1) makes the bars translucent. |
+| `bars` | `BarSeries[]` | Bar series (required): `{ id, label, values, color?, opacity? }`. `values` has one entry per category; `null` leaves a gap. `color` is one colour or an array with one colour per category; `opacity` (0 to 1) makes the bars translucent; `borderColor` and `borderWidth` (px, default 0) outline each bar. |
 | `lines` | `LineSeries[]` | Lines drawn over the bars: `{ id, label, values, color?, dashed?, stepped?, fill? }`. `stepped` draws a step outline on the bar edges (a histogram outline, e.g. a benchmark); `fill` tints the area under the line. |
 | `orientation` | `"vertical" \| "horizontal"` | Categories on the x axis (default) or the y axis. |
 | `stacked` | `boolean` | Stack the bar series within each category instead of placing them side by side. Lines are never stacked. Default `false`. |
+| `barPercentage` | `number` | Share of its slot that each bar fills, from 0 to 1. `1` makes neighbouring bars touch, so any gap comes from the bars' `borderWidth`. Default `0.95`. |
 | `barWidth` | `number` | Share of each category's width taken by the bars, from 0 to 1. Several bar series split it between them. Default `0.8`. |
 | `edgePadding` | `number` | Empty space before the first and after the last category, in category widths, so bars do not touch the axes. `0` turns it off. Default `0.25`. |
 | `baselineGap` | `number` | Gap in px between the bars and the category axis, the same in both orientations. Zero stays on its gridline. Ignored when data goes below zero. `0` turns it off. Default `3`. The gridline at zero is not drawn. |
 | `tooltipMode` | `string` | `"point"` shows only the hovered bar or line point; `"category"` shows every series at the hovered category, including stepped lines, which have no points to hover. Default `point`. |
+| `overlap` | `boolean` | Draw the bar series on top of one another, each at full category width, instead of side by side. Pair with `opacity`, as in an overlaid histogram. Default `false`. |
+| `referenceLines` | `ReferenceLine[]` | Lines across the plot, `{ value, color, label?, width? }`, with `value` in category-index units: `0` is the centre of the first category, `0.5` the edge between the first and second, and fractions work. Vertical for vertical bars, horizontal otherwise. |
+| `maxCategoryTicks` | `number` | Show at most this many category labels, skipping evenly. Without it every category is labelled, which suits a few categories but not dozens of bins. |
+| `showTooltip` | `boolean` | Show the tooltip on hover. Default `true`. |
+| `legendGap` | `number` | Extra space in px between the legend and the plot. Default `0`. |
 | `showXTicks`, `showYTicks` | `boolean` | Show the tick marks beside the x or y axis labels. Default `false` for both. |
 | `categoryTitle`, `valueTitle` | `string` | Axis titles. |
 | `valueTickSuffix` | `string` | Appended to value-axis tick labels, e.g. `"%"`. |
-| `unit`, `valueDecimals` | | Tooltip unit and rounding, as on `CurveChart`. |
+| `unit`, `valueDecimals` | | Tooltip unit and rounding, as on `CurveChart`. The unit is also added to the value axis title. |
 | `fontSizes`, `legendPosition`, `uiStyle` | | As on `CurveChart`. |
 | `colorScheme` | `string \| string[]` | Colours for bar series without a `color`, as on `CurveChart`. Lines without a `color` use the default palette after its first entry. |
 | `onCategoryClick` | `(index: number, category: string) => void` | Called when a bar or line point is clicked. |
+
+### Distribution charts
+
+`DensityAreaChart`, `HistogramChart` and `RidgelineChart` plot the same input: a list of `DistributionSeries`, each holding raw sample values. They do the estimating or binning themselves, so pass the samples, not a curve or a histogram.
+
+```tsx
+import { DensityAreaChart, HistogramChart, RidgelineChart } from "@climateriskcommons/crc-viz/charts";
+
+const series = [
+  { id: "a", label: "Series A", values: samplesA, percentile: 12, color: "#37bed6" },
+  { id: "b", label: "Series B", values: samplesB, percentile: 18, color: "#6DD58C" },
+];
+
+<div style={{ height: 420 }}>
+  <DensityAreaChart series={series} unit="units" baseline={9} xTitle="Value (units)" />
+</div>;
+```
+
+#### DistributionSeries
+
+| Field | Type | Description |
+|---|---|---|
+| `id`, `label` | `string` | Series key and name. |
+| `values` | `number[]` | Raw sample values. An empty array shows the series as "Label: No data". |
+| `percentile` | `number` | Marked with a vertical line, and shown in the legend entry as "Label: 12 unit". Series sharing a value share a line. |
+| `color` | `string` | Series colour. Defaults to the categorical palette. |
+
+#### Props shared by the distribution charts
+
+| Prop | Type | Description |
+|---|---|---|
+| `series` | `DistributionSeries[]` | The distributions to plot (required). |
+| `unit` | `string` | Unit of the values. Appended to percentile values in the legend and the baseline label, and added to the `xTitle` axis title unless it already mentions it. |
+| `baseline` | `number` | A black reference line labelled "Baseline: value unit", shown unless a percentile line sits at the same value. |
+| `xTitle` | `string` | Title of the value (x) axis. |
+| `fontSizes` | `{ tick?: number; title?: number; legend?: number }` | Text sizes in px. Defaults 13, 14 and 14. On the ridgeline `legend` sizes the row labels. |
+| `showTooltip` | `boolean` | Show the tooltip on hover. Default `true`, except on `DensityAreaChart` (`false`). |
+| `uiStyle` | `"dark" \| "light"` | Tooltip theme. Default `dark`. |
+
+#### DensityAreaChart
+
+Overlaid kernel density areas, one per series: a Gaussian estimate with Silverman's bandwidth, scaled so each peak is 100 and cut off below zero. Each area fades from the series colour at the top to almost transparent at the axis, and the legend swatches match. On first render the areas grow up from the baseline.
+
+| Prop | Type | Description |
+|---|---|---|
+| `yTitle` | `string` | Title of the density axis. Default `Density (%)`; a custom title gets `(%)` added unless it mentions `%`. |
+| `legendPosition` | `string` | `"top"`, `"bottom"`, `"left"`, `"right"` or `"none"`. Default `top`. Legend entries cannot be toggled. |
+
+The tooltip, when on, lists each series' density at the hovered x.
+
+#### HistogramChart
+
+Overlaid histograms built on `BarLineChart`: raw values are binned with a shared width, each series is drawn translucent (later series more so) with a thin white edge, and every percentile gets a vertical line. The bin width is `(max - min) / sqrt(n)` of `baseValues` (default: the first series with values), so every series uses the same bins. Bins sit on one grid that starts at the lowest value of any series, so overlaid bars line up.
+
+| Prop | Type | Description |
+|---|---|---|
+| `baseValues` | `number[]` | Values that set the bin width for all series. |
+| `binWidth` | `number` | Overrides the computed bin width. |
+| `percent` | `boolean` | Plot each bin as a share of its series (%) instead of a count. Default `false`. |
+| `formatBin` | `(centre: number) => string` | Formats the bin labels on the x axis (the bin centres). |
+| `yTitle` | `string` | Default `Frequency`, or `% of values` with `percent`. In percent mode a custom title gets `(%)` added unless it mentions `%`. |
+| `legendPosition` | `string` | As on `BarLineChart`. |
+| `tooltipMode` | `string` | `"point"` shows the hovered bar; `"category"` lists every series in the hovered bin. Default `point`. |
+| `edgePadding` | `number` | Space before the first and after the last bin, in bin widths. Default `0.25`; `0` for flush bars. |
+| `baselineGap` | `number` | Gap in px between the bars and the x axis. Default `3`; `0` for flush bars. |
+
+`buildHistogramBars` and `squareRootBinWidth` are exported for building the same bins on a plain `BarLineChart`.
+
+#### RidgelineChart
+
+A ridgeline of the same kernel density estimates: one stacked, overlapping density per series on a shared x axis, top to bottom in series order, with the series labels on the left. Each ridge is scaled to its own peak, so there is no y axis and heights are not comparable between rows. Each ridge has a line at its percentile, and a baseline line runs through every row. On first render the ridges grow up from their baselines (not for reduced motion). Hovering a ridge shows its density at that x.
+
+| Prop | Type | Description |
+|---|---|---|
+| `overlap` | `number` | How far a ridge's peak rises into the row above, as a share of the row spacing. `0` keeps ridges apart. Default `0.6`. |
 
 ### DonutChart
 
@@ -239,12 +325,12 @@ import { DonutChart } from "@climateriskcommons/crc-viz/charts";
 
 <div style={{ width: 420, height: 560 }}>
   <DonutChart
-    title="Entity Name"
+    title="Group A"
     titleValue="6%"
     label="FOCUS:"
     slices={[
-      { id: "us", label: "United States", value: 76, color: "#4a18dc" },
-      { id: "ca", label: "Canada", value: 9, color: "#8ddaf4" },
+      { id: "a", label: "Category A", value: 76, color: "#4a18dc" },
+      { id: "b", label: "Category B", value: 9, color: "#8ddaf4" },
     ]}
     onSliceClick={(slice) => console.log(slice.id)}
   />
@@ -296,5 +382,3 @@ Utilize the following steps in conjunction with the release GitHub Actions workf
 - `git push` to persist the version change commit to its PR branch.
 - After the PR branch is merged to `main`, use GitHub Release from the remote repository to cut a release along with creating a git tag with the naming convention `v<new version>` (e.g. `v0.0.1` or `v0.0.1-alpha.0`).
 - Pushing the tag runs the [Release workflow](.github/workflows/release.yml), which publishes to npm using [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no token). Pre-release versions are published under their own dist-tag (`0.0.1-alpha.0` goes to `alpha`), stable versions to `latest`. The tag must match the `package.json` version.
-
-
