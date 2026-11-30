@@ -42,7 +42,8 @@ export function distributionReferenceLines(
     if (value === undefined || !Number.isFinite(value) || lines.has(value)) return;
     lines.set(value, { value, color: s.color ?? fallbackColor(index) });
   });
-  if (baseline && Number.isFinite(baseline) && !lines.has(baseline)) {
+  // Zero is a valid baseline, so test for undefined rather than truthiness.
+  if (baseline !== undefined && Number.isFinite(baseline) && !lines.has(baseline)) {
     lines.set(baseline, {
       value: baseline,
       color: "#000",

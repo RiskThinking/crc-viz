@@ -330,7 +330,7 @@ export function RidgelineChart({
             ))}
 
             {/* Baseline across every ridge, labelled along the line like Highcharts plot lines. */}
-            {baseline && Number.isFinite(baseline) && !rows.some((r) => r.percentile === baseline) && (
+            {baseline !== undefined && Number.isFinite(baseline) && !rows.some((r) => r.percentile === baseline) && (
               <g
                 transform={`translate(${layout.x(baseline)},0)`}
                 style={{

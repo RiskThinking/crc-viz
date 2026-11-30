@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { densityAt, densityCurve } from "./density";
+import { densityAt, densityCurve, silvermanBandwidth } from "./density";
 
 const curve = [
   { x: 0, y: 0 },
@@ -25,4 +25,19 @@ test("a densityCurve peaks at 100 and densityAt agrees with it", () => {
   const peak = points.reduce((a, b) => (b.y > a.y ? b : a));
   expect(peak.y).toBeCloseTo(100);
   expect(densityAt(points, peak.x)).toBeCloseTo(100);
+});
+
+test("a heavily tied sample still gets a curve", () => {
+  // Over half the values are 0, so the interquartile range is 0.
+  const values = [...Array(60).fill(0), ...Array.from({ length: 12 }, (_, i) => i + 1)];
+  expect(silvermanBandwidth(values)).toBeGreaterThan(0);
+  const points = densityCurve(values);
+  expect(points.length).toBeGreaterThan(0);
+  expect(Math.max(...points.map((p) => p.y))).toBeCloseTo(100);
+});
+
+test("a sample with no spread has no curve", () => {
+  expect(densityCurve([5, 5, 5, 5])).toEqual([]);
+  expect(densityCurve([5])).toEqual([]);
+  expect(densityCurve([])).toEqual([]);
 });

@@ -19,11 +19,19 @@ const quantile = (sorted: number[], p: number) => {
 
 const gaussianKernel = (u: number) => Math.exp(-0.5 * u * u) / Math.sqrt(2 * Math.PI);
 
-/** Silverman's rule-of-thumb bandwidth. */
+/**
+ * Silverman's rule-of-thumb bandwidth. Heavily tied samples (e.g. mostly zeros)
+ * have an interquartile range of 0, which would give a bandwidth of 0 and no
+ * curve at all, so the standard deviation is used then, as R's bw.nrd0 does.
+ * NaN when there is no spread to estimate from (fewer than two distinct values).
+ */
 export function silvermanBandwidth(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
+  const sd = deviation(values);
   const iqr = quantile(sorted, 0.75) - quantile(sorted, 0.25);
-  return 1.06 * Math.min(deviation(values), iqr / 1.34) * values.length ** (-1 / 5);
+  let spread = Math.min(sd, iqr / 1.34);
+  if (!(spread > 0)) spread = sd;
+  return 1.06 * spread * values.length ** (-1 / 5);
 }
 
 export type DensityPoint = { x: number; y: number };
