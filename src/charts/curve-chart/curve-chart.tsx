@@ -27,6 +27,7 @@ import {
   TICK_STYLE,
   textFont,
   titleStyle,
+  withUnit,
 } from "../shared";
 import { createCurveTooltip, type CurveTooltipStyle } from "./curve-tooltip";
 
@@ -77,6 +78,8 @@ export type CurveChartProps = {
   legendPosition?: "top" | "bottom" | "left" | "right" | "none";
   /** Tooltip theme, as on the map tooltip. Default "dark". */
   uiStyle?: CurveTooltipStyle;
+  /** Show the tooltip on hover. Default true. */
+  showTooltip?: boolean;
   /**
    * "point" shows only the hovered dot; "x" shows every series' value at the
    * hovered x. Default "point".
@@ -136,6 +139,7 @@ export function CurveChart({
   valueDecimals,
   markers,
   uiStyle = "dark",
+  showTooltip = true,
   tooltipMode = "point",
   fontSizes,
   legendPosition = "top",
@@ -183,6 +187,8 @@ export function CurveChart({
     [tickSize, titleSize, legendSize],
   );
 
+  const yAxisTitle = withUnit(yTitle, unit);
+
   const options = useMemo<ChartOptions<"scatter">>(
     () => ({
       responsive: true,
@@ -208,8 +214,8 @@ export function CurveChart({
         },
         y: {
           title: {
-            display: Boolean(yTitle),
-            text: yTitle,
+            display: Boolean(yAxisTitle),
+            text: yAxisTitle,
             ...titleStyle(sizes.title),
             padding: { bottom: 4 },
           },
@@ -238,23 +244,26 @@ export function CurveChart({
         },
         tooltip: {
           enabled: false,
-          external: createCurveTooltip({
-            uiStyle,
-            unit,
-            valueDecimals,
-            title: formatX ?? ((x) => String(x)),
-          }),
+          external: showTooltip
+            ? createCurveTooltip({
+                uiStyle,
+                unit,
+                valueDecimals,
+                title: formatX ?? ((x) => String(x)),
+              })
+            : undefined,
         },
       },
     }),
     [
       scaleType,
       xTitle,
-      yTitle,
+      yAxisTitle,
       formatX,
       unit,
       valueDecimals,
       uiStyle,
+      showTooltip,
       tooltipMode,
       legendPosition,
       sizes,
