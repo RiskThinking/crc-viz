@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to `@climateriskcommons/crc-viz` are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is below 1.0, a minor version can add features and change behaviour; a patch version only fixes bugs.
+
+Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/RiskThinking/crc-viz/releases) page.
+
+## [0.5.0-alpha.0] - 2026-11-30
+
+### Added
+
+- **`DensityAreaChart`**: overlaid kernel density areas for one or more distributions, with a gradient fill, a line at each percentile, an optional baseline and a grow-in animation.
+- **`HistogramChart`**: overlaid histograms built on `BarLineChart`, with a shared bin width, a thin white bar edge, a count or percent mode, and a line at each percentile. Takes `edgePadding` and `baselineGap` to set the gap to the axes (`0` for flush bars).
+- **`RidgelineChart`**: stacked, overlapping densities on a shared x axis, one row per series, drawn with d3 as SVG. Has a grow-in animation and an `overlap` prop.
+- `DistributionSeries`, the input of the three distribution charts: `{ id, label, values, percentile?, color? }`. The charts estimate or bin the raw `values` themselves.
+- `densityCurve`, `buildHistogramBars` and `squareRootBinWidth` are exported for building the same curves and bins elsewhere. The `DistributionSeries` and `ReferenceLine` types are exported too.
+- `BarLineChart` props: `overlap` (draw bar series on top of one another), `borderColor` and `borderWidth` on bar series, `barPercentage`, `referenceLines` (lines across the plot), `maxCategoryTicks` (skip category labels evenly), `showTooltip` and `legendGap`.
+- `showTooltip` on `CurveChart`. Tooltips stay on by default, except on `DensityAreaChart`, where they are off by default.
+- `uiStyle` (`"dark"` or `"light"`) tooltip theme on every new chart.
+- Dependencies on `d3-shape` and `d3-array`.
+
+### Changed
+
+- **Axis titles now include the chart's `unit` automatically** on `CurveChart` (y axis) and `BarLineChart` (value axis). A chart that passes `unit="%"` and `valueTitle="Share of assets"` now shows "Share of assets (%)". A title that already mentions the unit is left as it is, and a unit without a title shows just `(unit)`.
+- The shared tooltip is split into a part that does not depend on Chart.js, so the ridgeline chart uses the same look, and it now rebuilds its markup only when its content changes.
+
+### Documentation
+
+- README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
+- Storybook: stories for the new charts, and neutral sample data and names in all chart stories.
+
+[0.5.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.5.0-alpha.0
