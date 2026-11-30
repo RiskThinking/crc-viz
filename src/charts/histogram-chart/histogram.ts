@@ -85,10 +85,8 @@ export function buildHistogramBars({
     maxCategoryTicks: 12,
   };
 
-  const reference = baseValues ?? series.find((s) => s.values.length)?.values;
-  const width = binWidth ?? squareRootBinWidth(reference);
   const all = series.flatMap((s) => s.values).filter(Number.isFinite);
-  if (!width || all.length === 0) {
+  if (all.length === 0) {
     // Nothing to bin; the legend still lists every series as "No data".
     return {
       ...common,
@@ -108,6 +106,17 @@ export function buildHistogramBars({
     if (v < min) min = v;
     if (v > max) max = v;
   }
+
+  // The reference series sets the width. If it has no spread (a constant
+  // sample), use all values together; if no value differs from another, draw
+  // one bin centred on that value.
+  const reference = baseValues ?? series.find((s) => s.values.length)?.values;
+  const width: number =
+    (binWidth && binWidth > 0 ? binWidth : undefined) ??
+    squareRootBinWidth(reference) ??
+    squareRootBinWidth(all) ??
+    1;
+  if (!(max > min)) min -= width / 2;
   const binCount = Math.max(1, Math.ceil((max - min) / width - 1e-9));
   const label = formatBin ?? binLabelFormatter(width);
   const categories = Array.from({ length: binCount }, (_, i) => label(min + (i + 0.5) * width));
