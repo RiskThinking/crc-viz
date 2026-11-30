@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react";
 
 import { CurveChart } from "../../src/charts";
 import { ResizableBox } from "./resizable-box";
-import baselineVsFuture from "./data/baseline-vs-future.json";
-import floodCells from "./data/flood-cells.json";
-import heatHorizons from "./data/heat-horizons.json";
+import baselineAndVariant from "./data/baseline-and-variant.json";
+import manyCurves from "./data/many-curves.json";
+import pairedCurves from "./data/paired-curves.json";
 
 const meta = {
   title: "charts/CurveChart",
@@ -12,7 +12,7 @@ const meta = {
   parameters: { layout: "padded" },
   args: {
     xScale: "log",
-    formatX: (x: number) => `${x}-year return period`,
+    formatX: (x: number) => `Level ${x}`,
   },
   decorators: [
     (Story) => (
@@ -27,69 +27,68 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Three horizons. The 2070 series is the mean of 2050 and 2090 (illustrative),
-// because the sample data has only those two.
-const [heat2050, heat2090] = heatHorizons.series;
-const heat2070 = {
-  id: "2070",
-  label: "2070 (SSP5-8.5)",
-  points: heat2050.points.map((point, index) => ({
+// Three related series. The middle one is the mean of the other two
+// (illustrative), because the sample data has only those two.
+const [seriesA, seriesC] = pairedCurves.series;
+const seriesB = {
+  id: "middle",
+  label: "Series B",
+  points: seriesA.points.map((point, index) => ({
     x: point.x,
-    y: (point.y + heat2090.points[index].y) / 2,
+    y: (point.y + seriesC.points[index].y) / 2,
   })),
 };
 
 export const CrcStyledSeries: Story = {
   name: "CRC-styled series",
   args: {
-    series: [heat2050, heat2070, heat2090],
-    xTitle: heatHorizons.xTitle,
-    yTitle: heatHorizons.yTitle,
-    unit: "days / year",
+    series: [seriesA, seriesB, seriesC],
+    xTitle: pairedCurves.xTitle,
+    yTitle: pairedCurves.yTitle,
+    unit: "units",
     valueDecimals: 0,
-    // Two steps of the map's heat ramp (HAZARD_COLOURS.heatFire); the middle
-    // series takes the colour between them.
+    // Two colours; the middle series takes the colour between them.
     colorScheme: ["#EF834D", "#A72511"],
   },
 };
 
 export const ManySeries: Story = {
   args: {
-    series: floodCells.series,
-    xTitle: floodCells.xTitle,
-    yTitle: floodCells.yTitle,
-    unit: "m",
+    series: manyCurves.series,
+    xTitle: manyCurves.xTitle,
+    yTitle: manyCurves.yTitle,
+    unit: "units",
   },
 };
 
-export const BaselineVsFuture: Story = {
+export const BaselineAndVariant: Story = {
   args: {
-    series: baselineVsFuture.series,
-    xTitle: baselineVsFuture.xTitle,
-    yTitle: baselineVsFuture.yTitle,
-    unit: "m",
+    series: baselineAndVariant.series,
+    xTitle: baselineAndVariant.xTitle,
+    yTitle: baselineAndVariant.yTitle,
+    unit: "units",
   },
 };
 
 export const WithMarker: Story = {
   args: {
-    ...BaselineVsFuture.args,
-    markers: [{ x: 100, label: "100-year" }],
+    ...BaselineAndVariant.args,
+    markers: [{ x: 100, label: "Level 100" }],
   },
 };
 
 export const LargeValues: Story = {
   args: {
-    series: baselineVsFuture.series.map((series) => ({
+    series: baselineAndVariant.series.map((series) => ({
       ...series,
       points: series.points.map((point) => ({
         ...point,
         y: point.y * 14_000_000,
       })),
     })),
-    xTitle: baselineVsFuture.xTitle,
-    yTitle: "Expected loss (USD)",
-    unit: "USD",
+    xTitle: baselineAndVariant.xTitle,
+    yTitle: "Large value (units)",
+    unit: "units",
     valueDecimals: 0,
   },
 };
@@ -101,12 +100,12 @@ export const LinearAxis: Story = {
 export const NoData: Story = {
   args: {
     series: [
-      { id: "empty", label: "Scenario A", points: [] },
-      ...baselineVsFuture.series,
+      { id: "empty", label: "Series A", points: [] },
+      ...baselineAndVariant.series,
     ],
-    xTitle: baselineVsFuture.xTitle,
-    yTitle: baselineVsFuture.yTitle,
-    unit: "m",
+    xTitle: baselineAndVariant.xTitle,
+    yTitle: baselineAndVariant.yTitle,
+    unit: "units",
   },
 };
 
@@ -119,11 +118,11 @@ export const TooltipAllSeries: Story = {
 };
 
 export const LegendRight: Story = {
-  args: { ...BaselineVsFuture.args, legendPosition: "right" },
+  args: { ...BaselineAndVariant.args, legendPosition: "right" },
 };
 
 export const NoLegend: Story = {
-  args: { ...BaselineVsFuture.args, legendPosition: "none" },
+  args: { ...BaselineAndVariant.args, legendPosition: "none" },
 };
 
 // Drag the bottom-right corner to resize: the chart fills whatever box it is in.
