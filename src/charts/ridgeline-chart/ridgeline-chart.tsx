@@ -104,7 +104,7 @@ export function RidgelineChart({
   // The value axis always carries the unit, unless the title already does.
   const xTitle = withUnit(xTitleProp, unit);
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
-  const [hover, setHover] = useState<Hover | null>(null);
+  const [hoverState, setHover] = useState<Hover | null>(null);
   const gradientId = useId();
 
   const tickSize = fontSizes?.tick ?? DEFAULT_FONT_SIZES.tick;
@@ -123,6 +123,11 @@ export function RidgelineChart({
       })),
     [series, unit],
   );
+
+  // A pointer parked on an old row must not outlive the data it pointed at:
+  // clear it when the rows change, and never index past the current rows.
+  useEffect(() => setHover(null), [rows]);
+  const hover = hoverState && rows[hoverState.row] ? hoverState : null;
 
   const layout = useMemo(() => {
     if (width === 0 || height === 0 || rows.length === 0) return null;
@@ -264,6 +269,11 @@ export function RidgelineChart({
                 />
               </linearGradient>
             ))}
+            {/* Clips marks horizontally to the plot; the height is unbounded so
+                it works in every row's translated space. */}
+            <clipPath id={`${gradientId}-plot`}>
+              <rect x={0} y={-10000} width={layout.innerWidth} height={20000} />
+            </clipPath>
           </defs>
 
           <g transform={`translate(${layout.left},${MARGIN_TOP})`}>
@@ -302,6 +312,7 @@ export function RidgelineChart({
                     />
                     {r.percentile !== undefined && Number.isFinite(r.percentile) && (
                       <line
+                        clipPath={`url(#${gradientId}-plot)`}
                         x1={layout.x(r.percentile)}
                         x2={layout.x(r.percentile)}
                         y1={0}
@@ -329,6 +340,7 @@ export function RidgelineChart({
             {/* Baseline across every ridge, labelled along the line like Highcharts plot lines. */}
             {baseline !== undefined && Number.isFinite(baseline) && !rows.some((r) => r.percentile === baseline) && (
               <g
+                clipPath={`url(#${gradientId}-plot)`}
                 transform={`translate(${layout.x(baseline)},0)`}
                 style={{
                   opacity: entered ? 1 : 0,
