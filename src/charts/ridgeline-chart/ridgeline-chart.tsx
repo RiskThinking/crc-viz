@@ -339,8 +339,8 @@ export function RidgelineChart({
 
             {/* Baseline across every ridge, labelled along the line like Highcharts plot lines. */}
             {baseline !== undefined && Number.isFinite(baseline) && !rows.some((r) => r.percentile === baseline) && (
+              <g clipPath={`url(#${gradientId}-plot)`}>
               <g
-                clipPath={`url(#${gradientId}-plot)`}
                 transform={`translate(${layout.x(baseline)},0)`}
                 style={{
                   opacity: entered ? 1 : 0,
@@ -362,6 +362,7 @@ export function RidgelineChart({
                 >
                   {`Baseline: ${baseline}${unit ? ` ${unit}` : ""}`}
                 </text>
+              </g>
               </g>
             )}
 
