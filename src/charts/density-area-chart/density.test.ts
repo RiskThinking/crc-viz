@@ -41,3 +41,9 @@ test("a sample with no spread has no curve", () => {
   expect(densityCurve([5])).toEqual([]);
   expect(densityCurve([])).toEqual([]);
 });
+
+test("densityCurve ignores non-finite samples instead of dropping the curve", () => {
+  const values = [1, 2, 2, 3, 3, 3, 4, 4, 5, 8];
+  expect(densityCurve([...values, NaN, Infinity, -Infinity])).toEqual(densityCurve(values));
+  expect(densityCurve([NaN, Infinity])).toEqual([]);
+});
