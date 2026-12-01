@@ -103,14 +103,6 @@ export type DonutChartProps = {
 export const DEFAULT_DONUT_MIN_SHARE_PERCENT = 2;
 
 const OTHERS_ID = "__others__";
-const OTHERS_COLOR = THEME_COLORS["neutrals-mid-gray"];
-const SLICE_CORNER_RADIUS = 3;
-const DIMMED_OPACITY = 0.3;
-const NEUTRAL_DARK = "#595a5a";
-// The ring is as wide as the box's shorter side, so the centre text's width limit
-// follows that, not the box's width, which can be much larger in a short, wide box.
-const HOVER_FADE_MS = 150;
-const CENTRE_MAX_WIDTH = "62cqmin";
 
 // Centre text scales with the ring: px at full size, cqmin when the chart is small.
 const fluid = (px: number, cqmin: number) => `min(${px}px, ${cqmin}cqmin)`;
@@ -167,7 +159,7 @@ export function DonutChart({
   fontSizes,
   legendSwatchSize,
   legendGap = 24,
-  cornerRadius = SLICE_CORNER_RADIUS,
+  cornerRadius = 3,
   sliceGap = 2,
   animate = false,
   animationDuration = 800,
@@ -197,7 +189,15 @@ export function DonutChart({
     const smallTotal = small.reduce((sum, s) => sum + Math.max(0, s.value), 0);
     // Zero-valued slices are dropped; only real values make an "Others" slice.
     return smallTotal > 0
-      ? [...kept, { id: OTHERS_ID, label: othersLabel, value: smallTotal, color: OTHERS_COLOR }]
+      ? [
+          ...kept,
+          {
+            id: OTHERS_ID,
+            label: othersLabel,
+            value: smallTotal,
+            color: THEME_COLORS["neutrals-mid-gray"],
+          },
+        ]
       : kept;
   }, [slices, minSharePercent, othersLabel]);
 
@@ -211,7 +211,7 @@ export function DonutChart({
 
   const data = useMemo(() => {
     const dim = (s: { id: string; color: string }) =>
-      activeId && activeId !== s.id ? withOpacity(s.color, DIMMED_OPACITY) : s.color;
+      activeId && activeId !== s.id ? withOpacity(s.color, 0.3) : s.color;
     return {
       labels: visible.map((s) => s.label),
       datasets: [
@@ -232,7 +232,7 @@ export function DonutChart({
   }, [visible, activeId, sliceGap, cornerRadius]);
 
   const options = useMemo<ChartOptions<"doughnut">>(() => {
-    const hoverFadeDuration = () => (prefersReducedMotion() ? 0 : HOVER_FADE_MS);
+    const hoverFadeDuration = () => (prefersReducedMotion() ? 0 : 150);
     const sliceAt = (elements: { index: number }[]) =>
       elements.length ? visible[elements[0].index] ?? null : null;
     return {
@@ -344,7 +344,9 @@ export function DonutChart({
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              maxWidth: CENTRE_MAX_WIDTH,
+              // The ring is as wide as the box's shorter side, so the width limit
+              // follows that, not the box's width, which can be much larger in a short, wide box.
+              maxWidth: "62cqmin",
               textAlign: "center",
             }}
           >
@@ -409,7 +411,7 @@ export function DonutChart({
                     style={{
                       fontSize: size("hoverTitleValue", 24, 6),
                       fontWeight: 700,
-                      color: NEUTRAL_DARK,
+                      color: "#595a5a",
                     }}
                   >
                     {titleValue}

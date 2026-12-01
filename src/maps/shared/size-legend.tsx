@@ -6,9 +6,6 @@ import { THEME_COLORS } from "./theme";
 const formatNumberIntl = (n: number, options?: Intl.NumberFormatOptions) =>
   new Intl.NumberFormat(undefined, options).format(n);
 
-/** Neutral fill for size-key glyphs on light basemaps. */
-const SIZE_LEGEND_SYMBOL_COLOR = THEME_COLORS["neutrals-mid-gray"];
-
 function sizeLegendSymbolColors(style: LegendStyle): {
   body: string;
   topFace: string;
@@ -22,7 +19,8 @@ function sizeLegendSymbolColors(style: LegendStyle): {
     };
   }
   return {
-    body: SIZE_LEGEND_SYMBOL_COLOR,
+    // Neutral fill for size-key glyphs on light basemaps.
+    body: THEME_COLORS["neutrals-mid-gray"],
     topFace: THEME_COLORS["neutrals-gen-borders"],
   };
 }

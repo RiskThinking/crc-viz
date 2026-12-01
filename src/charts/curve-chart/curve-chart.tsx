@@ -95,8 +95,6 @@ export type CurveChartProps = {
   colorScheme?: string | readonly string[];
 };
 
-const NO_DATA_SUFFIX = ": No data";
-
 // react-chartjs-2 only hands `plugins` to the Chart.js constructor, so the
 // plugin is created once and reads the latest markers and font size from a ref.
 function markersPlugin(
@@ -163,7 +161,7 @@ export function CurveChart({
           DEFAULT_CURVE_COLORS[index % DEFAULT_CURVE_COLORS.length];
         const empty = s.points.length === 0;
         return {
-          label: empty ? `${s.label}${NO_DATA_SUFFIX}` : s.label,
+          label: empty ? `${s.label}: No data` : s.label,
           data: s.points,
           showLine: true,
           borderColor: color,

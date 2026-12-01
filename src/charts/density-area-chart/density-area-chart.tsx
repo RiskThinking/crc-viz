@@ -136,8 +136,6 @@ function legendSwatch(colour: string): HTMLCanvasElement {
   return canvas;
 }
 
-const LEGEND_GAP = 16;
-
 const PLUGINS: Plugin[] = [referenceLinesPlugin, legendGapPlugin];
 
 /** Kernel density areas of one or more distributions, as in the Velo risk distribution chart. */
@@ -243,7 +241,7 @@ export function DensityAreaChart({
         },
       },
       plugins: {
-        legendGap: LEGEND_GAP,
+        legendGap: 16,
         tooltip: {
           enabled: false,
           external: !showTooltip ? undefined : createChartTooltip<"line">({
