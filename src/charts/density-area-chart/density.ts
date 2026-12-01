@@ -39,9 +39,12 @@ export type DensityPoint = { x: number; y: number };
 /**
  * Gaussian KDE sampled at 1000 points from the minimum to the maximum value,
  * scaled so the peak is 100 and cut off below zero (the curve is for
- * non-negative measures). Empty when there is nothing to estimate.
+ * non-negative measures). Non-finite values are ignored. Empty when there is
+ * nothing to estimate.
  */
-export function densityCurve(values: number[], samples = 1000): DensityPoint[] {
+export function densityCurve(rawValues: number[], samples = 1000): DensityPoint[] {
+  // One NaN or Infinity would make the range non-finite and drop the whole curve.
+  const values = rawValues.filter(Number.isFinite);
   if (values.length === 0) return [];
   const min = Math.min(...values);
   const max = Math.max(...values);
