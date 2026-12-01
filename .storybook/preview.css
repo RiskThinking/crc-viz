@@ -20,3 +20,9 @@ body.sb-main-fullscreen,
 body.sb-main-fullscreen {
   overflow: hidden;
 }
+
+/* Docs pages inherit the fullscreen body above (no scroll), so they scroll themselves. */
+#storybook-docs {
+  height: 100%;
+  overflow: auto;
+}
