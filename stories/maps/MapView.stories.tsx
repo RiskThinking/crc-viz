@@ -12,7 +12,9 @@ import { FileDropzone } from "./FileDropzone";
 const meta = {
   title: "maps/CRC map/Map only",
   component: CRCMapView,
-  parameters: { layout: "fullscreen" },
+  // Each map renders in its own iframe on the Docs page: inline, the maps share
+  // one page (height 100% collapses, and WebGL contexts compete).
+  parameters: { layout: "fullscreen", docs: { story: { inline: false, iframeHeight: 500 } } },
 } satisfies Meta<typeof CRCMapView>;
 
 export default meta;
