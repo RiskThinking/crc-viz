@@ -43,11 +43,7 @@ export type RidgelineChartProps = {
   uiStyle?: ChartTooltipStyle;
 };
 
-// Same fill as the density area chart: opaque at the peak, ~7% at the baseline.
-const FADE_OPACITY = 0x12 / 255;
 const MARGIN_TOP = 12;
-const MARGIN_RIGHT = 24;
-const MAX_LABEL_SHARE = 0.4;
 const X_TICKS = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 3 });
 const GROW_MS = 700;
 const STAGGER_MS = 80;
@@ -132,11 +128,11 @@ export function RidgelineChart({
     if (width === 0 || height === 0 || rows.length === 0) return null;
     const labelWidth = Math.min(
       Math.max(...rows.map((r) => textWidth(r.label, labelSize))),
-      width * MAX_LABEL_SHARE,
+      width * 0.4, // row labels take at most 40% of the width
     );
     const left = Math.ceil(labelWidth) + 14;
     const bottom = 8 + tickSize + 6 + (xTitle ? titleSize + 10 : 0);
-    const innerWidth = Math.max(0, width - left - MARGIN_RIGHT);
+    const innerWidth = Math.max(0, width - left - 24); // 24px right margin
     const innerHeight = Math.max(0, height - MARGIN_TOP - bottom);
 
     const xs = rows.flatMap((r) => r.curve.map((p) => p.x));
@@ -260,10 +256,11 @@ export function RidgelineChart({
                 y1={-layout.ridgeHeight}
                 y2={0}
               >
+                {/* Opaque at the peak, fading to ~7% (0x12) at the baseline, as on the density area chart. */}
                 <stop offset="0" stopColor={r.colour} />
                 <stop
                   offset="1"
-                  stopColor={parseColor(r.colour)?.copy({ opacity: FADE_OPACITY }).formatRgb() ?? r.colour}
+                  stopColor={parseColor(r.colour)?.copy({ opacity: 0x12 / 255 }).formatRgb() ?? r.colour}
                 />
               </linearGradient>
             ))}
@@ -340,14 +337,16 @@ export function RidgelineChart({
               >
                 <line y1={0} y2={layout.innerHeight} stroke="#000" strokeWidth={2} />
                 <text
-                  transform="translate(4,6) rotate(90)"
+                  // Rotated 90°, descenders (g, y, p) point at the line, so the baseline
+                  // sits 1px (half the line width) + 1.5px clearance + the descender
+                  // depth (about 0.22em) away from the line.
+                  transform={`translate(${1 + 1.5 + 0.22 * tickSize},6) rotate(90)`}
                   fontSize={tickSize}
                   fill="#000"
-                  stroke="rgba(255,255,255,0.85)"
-                  strokeWidth={3}
+                  stroke="rgba(255,255,255,0.8)"
+                  strokeWidth={1.5}
                   paintOrder="stroke"
                   strokeLinejoin="round"
-                  dominantBaseline="text-after-edge"
                 >
                   {`Baseline: ${baseline}${unit ? ` ${unit}` : ""}`}
                 </text>

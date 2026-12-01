@@ -12,11 +12,7 @@ export type DistributionSeries = {
 };
 
 // Same opacity ladder as the Velo charts: each later series is more see-through.
-const BASE_OPACITY = 0.9;
-const OPACITY_STEP = 0.2;
-const MIN_OPACITY = 0.1;
-export const seriesOpacity = (index: number) =>
-  Math.max(BASE_OPACITY - index * OPACITY_STEP, MIN_OPACITY);
+export const seriesOpacity = (index: number) => Math.max(0.9 - index * 0.2, 0.1);
 
 /** Legend text: "Label: 12 unit", or "Label: No data" without values. */
 export function distributionLegendLabel(series: DistributionSeries, unit?: string): string {
