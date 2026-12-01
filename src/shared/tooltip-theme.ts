@@ -19,7 +19,7 @@ export const TOOLTIP_THEME: Record<TooltipUiStyle, TooltipThemeTokens> = {
   dark: {
     shell: "rgba(0,0,0,0.92)",
     border: "rgba(255,255,255,0.12)",
-    shadow: "0 18px 50px rgba(0,0,0,0.45)",
+    shadow: "0 4px 14px rgba(0,0,0,0.25)",
     title: "#e5e7eb",
     muted: "#9e9fa2",
     value: "#e5e7eb",
@@ -28,7 +28,7 @@ export const TOOLTIP_THEME: Record<TooltipUiStyle, TooltipThemeTokens> = {
   light: {
     shell: "rgba(255,255,255,0.94)",
     border: "rgba(0,0,0,0.08)",
-    shadow: "0 18px 50px rgba(24,0,17,0.22)",
+    shadow: "0 2px 8px rgba(24,0,17,0.12)",
     title: "#333",
     muted: "#595a5a",
     value: "#333",
