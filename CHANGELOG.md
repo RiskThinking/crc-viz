@@ -4,7 +4,7 @@ All notable changes to `@climateriskcommons/crc-viz` are listed here, newest fir
 
 Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/RiskThinking/crc-viz/releases) page.
 
-## [0.5.0-alpha.0] - 2026-11-30
+## [0.5.0] - 2026-12-02
 
 ### Added
 
@@ -23,9 +23,13 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 - **Axis titles now include the chart's `unit` automatically** on `CurveChart` (y axis) and `BarLineChart` (value axis). A chart that passes `unit="%"` and `valueTitle="Share of assets"` now shows "Share of assets (%)". A title that already mentions the unit is left as it is, and a unit without a title shows just `(unit)`.
 - The shared tooltip is split into a part that does not depend on Chart.js, so the ridgeline chart uses the same look, and it now rebuilds its markup only when its content changes.
 
+### Fixed
+
+- The tooltip shadow is softer.
+
 ### Documentation
 
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
-- Storybook: stories for the new charts, and neutral sample data and names in all chart stories.
+- Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
-[0.5.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.5.0-alpha.0
+[0.5.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.5.0
