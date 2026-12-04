@@ -146,7 +146,7 @@ What the Settings panel changes on one layer. `edits` is a record of these keyed
 
 ## Charts
 
-Import charts from `@climateriskcommons/crc-viz/charts`: `CurveChart`, `BarLineChart`, `DensityAreaChart`, `HistogramChart`, `RidgelineChart` and `DonutChart`. Every chart fills its container, so give it a parent with a height. Except for the donut chart, which has its own hover readout, they share one tooltip look (the map tooltip's) and a `showTooltip` prop to turn it off. `RidgelineChart` is drawn with d3 as SVG; the others use Chart.js.
+Import charts from `@climateriskcommons/crc-viz/charts`: `CurveChart`, `BarLineChart`, `DensityAreaChart`, `HistogramChart`, `RidgelineChart`, `DonutChart` and `SpeedometerChart`. Every chart fills its container, so give it a parent with a height (the speedometer fills the width and its height follows). Except for the donut chart and the speedometer, which have their own hover readouts, they share one tooltip look (the map tooltip's) and a `showTooltip` prop to turn it off. `RidgelineChart` and `SpeedometerChart` are drawn with d3 as SVG; the others use Chart.js.
 
 A chart's `unit` is always shown on its value axis: `Title (unit)` is added to the axis title unless the title already mentions the unit (`"Depth (m)"` stays as it is), and a unit without a title shows just `(unit)`. Since 0.5.0 this also applies to `CurveChart` and `BarLineChart`, so an existing chart that passes `unit` and a title now shows "Title (unit)".
 
@@ -357,6 +357,41 @@ Slices under `minSharePercent` of the total (default 2%) are too thin to see or 
 | `legendGap` | `number` | Space between the ring and the legend, in px. Default `24`. |
 | `animate`, `animationDuration` | `boolean`, `number` | `animate` sweeps the ring in on first render (hovering never replays it). The short hover fade is separate from this and not affected by `animationDuration`. Both are skipped for reduced motion. Default `false`. `animationDuration` is in ms, default `800`. |
 | `onSliceClick` | `(slice: DonutSlice) => void` | Called when a slice or its legend entry is clicked. |
+
+### SpeedometerChart
+
+`SpeedometerChart` is the half-circle gauge of the Velo summary page: ten coloured segments from low (green) to high (red), a black needle for the focus entity and, optionally, a teal one for a benchmark, with each entity's pill, name and score underneath. Hovering a needle shows its `tooltip` and dims the other needle; hovering an entity's name does the same, outlines its pill in the needle's colour, fades the other entity's text to match, and opens its panel if it has one. An entity with a panel skips the pill outline and the fade, so nothing shows from underneath the panel; its needle still reacts. It fills the width of its parent and the height follows. Text and needle sizes follow the screen width, as on the page, so it is sized for a page, not a small card.
+
+```tsx
+import { SpeedometerChart } from "@climateriskcommons/crc-viz/charts";
+
+<div style={{ width: 720 }}>
+  <SpeedometerChart
+    focus={{ label: "Focus", description: "Group A", value: 42, tooltip: <b>Risk score: 42%</b> }}
+    benchmark={{ label: "Benchmark", description: "Group B", value: 67 }}
+    middleLabel="2050 HORIZON"
+  />
+</div>;
+```
+
+An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, needleHref? }`. `value` is a percentage from 0 to 100. A value under 1 reads "< 1%" and draws no needle; text such as `"No Data"` is shown as it is, with no needle and no hover panel; `null` reads "No Data".
+
+| Prop | Type | Description |
+|---|---|---|
+| `focus` | `SpeedometerEntity` | The first entity (required), with the black needle. |
+| `benchmark` | `SpeedometerEntity \| null` | A second entity, with the teal needle. Without one, the gauge has a single needle and `middleLabel` moves above the focus entity. |
+| `middleLabel` | `ReactNode` | Text between the two entities, e.g. `"2050 HORIZON"`. |
+| `segmentColors` | `string[]` | The ten segment colours, low to high. Default: the green to red risk ramp. `IMPACT_CLIMATE_RISK_COLOURS` is the pale to dark red one used for impact scores. |
+| `segmentValueFormatter` | `(value: string) => string \| number` | Text of each tick label. Default `"0%"` to `"100%"`. |
+| `focusNeedleColor`, `benchmarkNeedleColor` | `string` | Needle colours. Defaults black and `#00ABCD`. |
+| `showTooltip` | `boolean` | Show each entity's `tooltip` over its needle. Default `true`. |
+| `showPill`, `showTitle`, `showValue`, `showMiddleLabel` | `boolean` | Choose what is shown under the gauge: the pill ("Focus", "Benchmark"), each entity's name, its score and the middle text. Each default `true`; with all four off only the gauge is drawn. With one needle the pill gives way to `middleLabel` when there is one. |
+| `showPopover` | `boolean` | Switch the hover panels off for both entities. Default `true`, but a panel only exists for an entity that has `analysis` or `popover`. Turn it off and the name and score stay put; hovering a name still brings its needle forward, with the pill outline and fade. |
+| `animationMs` | `number` | Needle sweep in ms; `0` jumps. Default `500`. |
+| `tickFontSize` | `string` | Tick label size, e.g. `"14px"`. Default follows the screen, 10px to 20px. |
+| `ariaLabel` | `string` | Aria label of the gauge. Default `Speedometer`. |
+
+`analysis` turns on Velo's hover panel: `{ hrefs: { table?, distribution?, attribution? }, onSelect? }` shows the table, bar-chart and donut icons, which grow and darken on hover, with a caption ("Choose Analysis", then "Table View" and so on) naming the one under the cursor. An icon with no href is left out. A router app passes `onSelect` to navigate itself (the link is then not followed); otherwise the links work as plain anchors. `popover` replaces that panel with your own content. The chart has no router or app state of its own. The gauge is derived from [react-d3-speedometer](https://github.com/palerdot/react-d3-speedometer) (MIT; licence in `src/charts/speedometer-chart/gauge/`).
 
 ## Development
 

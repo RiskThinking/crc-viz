@@ -5,3 +5,4 @@ export * from "./histogram-chart";
 export * from "./ridgeline-chart";
 export * from "./donut-chart";
 export type { DistributionSeries, ReferenceLine } from "./shared";
+export * from "./speedometer-chart";
