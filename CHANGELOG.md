@@ -4,6 +4,15 @@ All notable changes to `@climateriskcommons/crc-viz` are listed here, newest fir
 
 Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/RiskThinking/crc-viz/releases) page.
 
+## [Unreleased]
+
+### Added
+
+- **`SpeedometerChart`**: the half-circle gauge of the Velo summary page, drawn with d3 as SVG. One needle, or two to compare an entity with a benchmark, with the pill, name and score of each underneath, a tooltip on each needle, Velo's hover panel with the table, distribution and attribution icons (`analysis` on an entity), or your own content (`popover`). Takes `focus`, `benchmark`, `middleLabel`, `segmentColors`, `segmentValueFormatter`, `focusNeedleColor`, `benchmarkNeedleColor`, `showTooltip`, `showPopover`, `showPill`, `showTitle`, `showValue`, `showMiddleLabel`, `animationMs`, `tickFontSize` and `ariaLabel`.
+- `CLIMATE_RISK_COLOURS` and `IMPACT_CLIMATE_RISK_COLOURS`, the gauge's two segment colour ramps.
+- The built `charts.js` carries the react-d3-speedometer MIT notice, as its licence asks.
+- Dependencies on `d3-selection`, `d3-transition`, `d3-ease`, `d3-format` and `d3-interpolate`.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
