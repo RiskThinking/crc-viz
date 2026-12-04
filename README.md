@@ -360,7 +360,7 @@ Slices under `minSharePercent` of the total (default 2%) are too thin to see or 
 
 ### SpeedometerChart
 
-`SpeedometerChart` is the half-circle gauge of the Velo summary page: ten coloured segments from low (green) to high (red), a black needle for the focus entity and, optionally, a teal one for a benchmark, with each entity's pill, name and score underneath. Hovering a needle shows its `tooltip` and dims the other needle; hovering an entity's name does the same, outlines its pill in the needle's colour, fades the other entity's text to match, and opens its panel if it has one. It fills the width of its parent and the height follows. Text and needle sizes follow the screen width, as on the page, so it is sized for a page, not a small card.
+`SpeedometerChart` is the half-circle gauge of the Velo summary page: ten coloured segments from low (green) to high (red), a black needle for the focus entity and, optionally, a teal one for a benchmark, with each entity's pill, name and score underneath. Hovering a needle shows its `tooltip` and dims the other needle; hovering an entity's name does the same, outlines its pill in the needle's colour, fades the other entity's text to match, and opens its panel if it has one. An entity with a panel skips the pill outline and the fade, so nothing shows from underneath the panel; its needle still reacts. It fills the width of its parent and the height follows. Text and needle sizes follow the screen width, as on the page, so it is sized for a page, not a small card.
 
 ```tsx
 import { SpeedometerChart } from "@climateriskcommons/crc-viz/charts";
@@ -386,7 +386,7 @@ An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, need
 | `focusNeedleColor`, `benchmarkNeedleColor` | `string` | Needle colours. Defaults black and `#00ABCD`. |
 | `showTooltip` | `boolean` | Show each entity's `tooltip` over its needle. Default `true`. |
 | `showPill`, `showTitle`, `showValue`, `showMiddleLabel` | `boolean` | Choose what is shown under the gauge: the pill ("Focus", "Benchmark"), each entity's name, its score and the middle text. Each default `true`; with all four off only the gauge is drawn. With one needle the pill gives way to `middleLabel` when there is one. |
-| `showPopover` | `boolean` | Switch the hover panels off for both entities. Default `true`, but a panel only exists for an entity that has `analysis` or `popover`. Turn it off and the name and score stay put; hovering a name still brings its needle forward. Without a `popover` on an entity there is nothing to open either way. |
+| `showPopover` | `boolean` | Switch the hover panels off for both entities. Default `true`, but a panel only exists for an entity that has `analysis` or `popover`. Turn it off and the name and score stay put; hovering a name still brings its needle forward, with the pill outline and fade. |
 | `animationMs` | `number` | Needle sweep in ms; `0` jumps. Default `500`. |
 | `tickFontSize` | `string` | Tick label size, e.g. `"14px"`. Default follows the screen, 10px to 20px. |
 | `ariaLabel` | `string` | Aria label of the gauge. Default `Speedometer`. |
