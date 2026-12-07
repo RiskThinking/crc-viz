@@ -1,0 +1,337 @@
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { FONT_FAMILY } from "../shared";
+import { type Breakpoint, useBreakpoint } from "./use-breakpoint";
+
+export type TitleHover = "focus" | "benchmark" | null;
+
+const TEAL = "#0095B2";
+const MUTED = "#595A5A";
+
+// Offset that centres the info row under the arch, as on the Velo summary page.
+const LABEL_OFFSET = { "3xl": 28, "2xl": 27, xl: 26, md: 28, sm: 27 } as const;
+const MIN_WIDTH = { sm: 60, lg: 172 } as const;
+
+/** Side padding that keeps the two info blocks under the ends of the arch. */
+export function infoPadding(gaugeWidth: number, isAtLeast: (min: Breakpoint) => boolean): number {
+  const arch = gaugeWidth / 4;
+  if (isAtLeast("3xl")) return LABEL_OFFSET["3xl"];
+  if (isAtLeast("2xl")) return LABEL_OFFSET["2xl"];
+  if (isAtLeast("xl")) {
+    return arch > MIN_WIDTH.lg ? LABEL_OFFSET.xl : LABEL_OFFSET.xl - (MIN_WIDTH.lg - arch) / 2;
+  }
+  if (isAtLeast("lg")) return 0;
+  if (isAtLeast("md")) {
+    return arch > MIN_WIDTH.lg ? LABEL_OFFSET.md : LABEL_OFFSET.md - (MIN_WIDTH.lg - arch) / 2;
+  }
+  if (isAtLeast("sm")) {
+    return (MIN_WIDTH.lg - arch) / 2 > LABEL_OFFSET.sm ? 0 : LABEL_OFFSET.sm - (MIN_WIDTH.lg - arch) / 2;
+  }
+  if (arch < MIN_WIDTH.sm) {
+    const gap = (MIN_WIDTH.sm - arch) / 2;
+    return gap < LABEL_OFFSET.sm ? LABEL_OFFSET.sm - gap : 0;
+  }
+  return LABEL_OFFSET.sm;
+}
+
+/** Text sizes by screen width: [xs, sm, md and up]. */
+function pick<T>(isAtLeast: (min: Breakpoint) => boolean, xs: T, sm: T, md: T): T {
+  return isAtLeast("md") ? md : isAtLeast("sm") ? sm : xs;
+}
+
+export function MiddleContent({ children, style }: { children?: ReactNode; style?: CSSProperties }) {
+  const { isAtLeast } = useBreakpoint();
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        textAlign: "center",
+        color: MUTED,
+        fontWeight: 700,
+        lineHeight: 1.2,
+        fontSize: pick(isAtLeast, 12, 16, 17.5),
+        letterSpacing: pick(isAtLeast, 0.12, 0.16, 0.175),
+        maxWidth: isAtLeast("sm") ? undefined : 70,
+        paddingBottom: isAtLeast("sm") ? 20 : 10,
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export type EntityInfoProps = {
+  width: number;
+  /** Pill above the name, e.g. "Focus". Replaced by `middleContent` when there is no benchmark. */
+  label: string;
+  /** The entity's name. */
+  description: string;
+  /** The score as text, e.g. "42%", or "No Data". */
+  valueText: string | number;
+  /** Shown instead of `label`'s pill; used on the focus side when there is no benchmark. */
+  middleContent?: ReactNode;
+  isBenchmark?: boolean;
+  /** Panel that opens on hover or click, under the entity's name. Nothing opens when empty. */
+  popover?: ReactNode;
+  /** True when the value is text ("No Data"): there is nothing to point at or open. */
+  isNoData: boolean;
+  /** Show the pill, the name and the score. Each default true. */
+  showPill?: boolean;
+  showTitle?: boolean;
+  showValue?: boolean;
+  setTitleHover: (hover: TitleHover) => void;
+  /** This entity is the one being hovered: its pill outline takes the needle's colour. */
+  active?: boolean;
+  /** The other entity is being hovered: this one fades, as its needle does. */
+  dimmed?: boolean;
+  style?: CSSProperties;
+};
+
+export function EntityInfo({
+  width,
+  label,
+  description,
+  valueText,
+  middleContent,
+  isBenchmark = false,
+  popover,
+  isNoData,
+  showPill = true,
+  showTitle = true,
+  showValue = true,
+  setTitleHover,
+  active = false,
+  dimmed = false,
+  style,
+}: EntityInfoProps) {
+  const { isAtLeast } = useBreakpoint();
+  const [hovered, setHovered] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [buttonHeight, setButtonHeight] = useState(0);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasMiddle = middleContent !== undefined && middleContent !== null;
+  const interactive = !isNoData;
+
+  useEffect(() => {
+    const node = buttonRef.current;
+    if (!node) return;
+    setButtonHeight(node.offsetHeight);
+    const observer = new ResizeObserver(() => setButtonHeight(node.offsetHeight));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => () => void (timeout.current && clearTimeout(timeout.current)), []);
+  // A click opens the panel (for touch); a click outside it or Escape closes it again.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => {
+      setOpen(false);
+      setHovered(false);
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) close();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const enter = () => {
+    if (timeout.current) clearTimeout(timeout.current);
+    if (interactive) {
+      setHovered(true);
+      setTitleHover(isBenchmark ? "benchmark" : "focus");
+    }
+  };
+  const leave = () => {
+    if (timeout.current) clearTimeout(timeout.current);
+    // The needle focus is cleared at once; the chart holds it for a moment, so moving
+    // from one entity to the other never passes through "nothing focused".
+    setTitleHover(null);
+    timeout.current = setTimeout(() => {
+      setHovered(false);
+      setOpen(false);
+    }, 500);
+  };
+
+  const showPanel = Boolean(popover) && (open || hovered) && interactive;
+  const fade: CSSProperties = { opacity: showPanel ? 0 : 1, transition: "opacity 300ms" };
+  const accent = isBenchmark ? TEAL : "#000";
+  const textSize = pick(isAtLeast, 14, 16, 17.5);
+  const panelTitleSize = pick(isAtLeast, 12, 15, 16.5);
+
+  return (
+    <div
+      style={{
+        minWidth: isAtLeast("md") ? MIN_WIDTH.lg : MIN_WIDTH.sm,
+        width,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        fontFamily: FONT_FAMILY,
+        // "No Data" has no needle, so there is nothing for it to follow.
+        opacity: dimmed && interactive ? 0.6 : 1,
+        transition: "opacity 200ms",
+        ...style,
+      }}
+    >
+      <div
+        ref={rootRef}
+        style={{ position: "relative", height: "100%", width: "100%" }}
+        onMouseEnter={enter}
+        onMouseLeave={leave}
+        role="presentation"
+      >
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => interactive && popover && setOpen((o) => !o)}
+          style={{
+            all: "unset",
+            boxSizing: "border-box",
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            alignItems: "center",
+            cursor: interactive && popover ? "pointer" : "default",
+          }}
+        >
+          {hasMiddle ? (
+            <MiddleContent style={fade}>{middleContent}</MiddleContent>
+          ) : showPill && label ? (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: 10,
+                textAlign: "center",
+                width: isAtLeast("sm") ? 172 : 100,
+                marginBottom: 10,
+                padding: "4px 24px",
+                borderRadius: 15,
+                boxSizing: "border-box",
+                fontWeight: 500,
+                lineHeight: 1.2,
+                fontSize: panelTitleSize,
+                letterSpacing: pick(isAtLeast, 0.12, 0.15, 0.165),
+                color: accent,
+                outline: `1px solid ${active ? accent : isBenchmark ? "#CFE3E9" : "#E5E7EB"}`,
+                transition: "outline-color 200ms",
+              }}
+            >
+              {label}
+            </div>
+          ) : null}
+          {showTitle && (
+          <div
+            style={{
+              ...fade,
+              overflow: "hidden",
+              margin: "auto 0",
+              alignSelf: "stretch",
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              color: "#000",
+              textAlign: "center",
+              textOverflow: "ellipsis",
+              overflowWrap: "anywhere",
+              fontWeight: 600,
+              lineHeight: isAtLeast("sm") ? 1.2 : 1.1,
+              fontSize: textSize,
+              letterSpacing: pick(isAtLeast, 0.14, 0.16, 0.175),
+            }}
+          >
+            {description}
+          </div>
+          )}
+          {showValue && (
+          <div
+            style={{
+              ...fade,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              marginTop: "auto",
+              maxWidth: "100%",
+              color: "#000",
+              textAlign: "center",
+              fontWeight: 300,
+              lineHeight: 1.2,
+              textOverflow: "ellipsis",
+              letterSpacing: pick(isAtLeast, 0.3, 0.42, 0.44),
+              fontSize: isNoData ? pick(isAtLeast, 30, 37, 37) : pick(isAtLeast, 30, 42, 44),
+            }}
+          >
+            {valueText}
+          </div>
+          )}
+        </button>
+
+        {popover ? (
+          <div
+            // Shown over the entity's block, which fades out underneath.
+            style={{
+              position: "absolute",
+              left: "50%",
+              marginTop: -buttonHeight,
+              width: 172,
+              height: 145,
+              boxSizing: "border-box",
+              padding: "3px 12px 12px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              borderRadius: 14,
+              background: "#fff",
+              boxShadow: "0 1px 12px rgba(0,0,0,0.35)",
+              transition: "all 300ms ease-out",
+              transform: `translate(-50%, ${showPanel ? 0 : 10}px)`,
+              opacity: showPanel ? 1 : 0,
+              visibility: showPanel ? "visible" : "hidden",
+              pointerEvents: showPanel ? "auto" : "none",
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                height: pick(isAtLeast, 34, 40, 44),
+                marginBottom: 8,
+                paddingTop: 4,
+                boxSizing: "border-box",
+                overflow: "hidden",
+                textAlign: "center",
+                textOverflow: "ellipsis",
+                overflowWrap: "anywhere",
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+                fontWeight: 600,
+                lineHeight: 1.2,
+                fontSize: panelTitleSize,
+                letterSpacing: pick(isAtLeast, 0.12, 0.15, 0.165),
+                color: accent,
+              }}
+            >
+              {description}
+            </div>
+            {popover}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
