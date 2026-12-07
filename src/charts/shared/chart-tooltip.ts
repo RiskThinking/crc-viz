@@ -15,6 +15,8 @@ const OFFSET = 14;
 export type TooltipRow = {
   label: string;
   value: number;
+  /** Shown in place of the formatted value, e.g. "< 1". The unit still follows it. */
+  text?: string;
   color: string;
   /** How the series is keyed: a filled square, a dashed square, or a short line. */
   swatch: "square" | "dashed-square" | "line" | "dashed-line";
@@ -108,7 +110,8 @@ function swatchFor(row: TooltipRow): HTMLSpanElement {
     borderRadius: "3px",
     boxSizing: "border-box",
     background: dashed ? "transparent" : row.color,
-    border: dashed ? `2px dashed ${row.color}` : "none",
+    // A mid-grey hairline keeps a dark colour visible on the dark card and a pale one on the light card.
+    border: dashed ? `2px dashed ${row.color}` : "0.5px solid #9ca3af",
   });
 }
 
@@ -209,7 +212,7 @@ function buildTooltip(
           fontVariantNumeric: "tabular-nums",
           color: theme.value,
         },
-        formatValue(item.value, valueDecimals),
+        item.text ?? formatValue(item.value, valueDecimals),
       ),
     );
     if (unit) {
