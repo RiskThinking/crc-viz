@@ -6,6 +6,8 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [0.6.0-alpha.0] - 2026-12-07
+
 ### Added
 
 - **`SpeedometerChart`**: the half-circle gauge of the Velo summary page, drawn with d3 as SVG. One needle, or two to compare an entity with a benchmark, with the pill, name and score of each underneath, a tooltip on each needle in the same style as the other charts' (`uiStyle`, `tooltip` on an entity to change what it says), Velo's hover panel with the table, distribution and attribution icons (`analysis` on an entity), or your own content (`popover`). Takes `focus`, `benchmark`, `middleLabel`, `segmentColors`, `segmentValueFormatter`, `focusNeedleColor`, `benchmarkNeedleColor`, `showTooltip`, `uiStyle`, `showPopover`, `showPill`, `showTitle`, `showValue`, `showMiddleLabel`, `animationMs`, `tickFontSize` and `ariaLabel`.
@@ -19,7 +21,6 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ### Changed
 
-- Map settings on the dark base map: selected options (fill and stroke buttons, base map tile, open layer, open dropdowns) use a lighter blue (`--color-indicators-active-dark`) so the outline and fill show against the dark panel. The light panel is unchanged.
 - Filled square swatches in the tooltip have a thin grey outline, so a dark colour stays visible on the dark card and a pale one on the light card. This applies to every chart's tooltip.
 
 ## [0.5.0] - 2026-12-02
@@ -50,4 +51,5 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[0.6.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.6.0-alpha.0
 [0.5.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.5.0
