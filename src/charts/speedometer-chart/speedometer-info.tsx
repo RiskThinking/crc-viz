@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FONT_FAMILY } from "../shared";
 import { type Breakpoint, useBreakpoint } from "./use-breakpoint";
 
@@ -7,35 +7,28 @@ export type TitleHover = "focus" | "benchmark" | null;
 const TEAL = "#0095B2";
 const MUTED = "#595A5A";
 
-// Offset that centres the info row under the arch, as on the Velo summary page.
-const LABEL_OFFSET = { "3xl": 28, "2xl": 27, xl: 26, md: 28, sm: 27 } as const;
-const MIN_WIDTH = { sm: 60, lg: 172 } as const;
-
-/** Side padding that keeps the two info blocks under the ends of the arch. */
-export function infoPadding(gaugeWidth: number, isAtLeast: (min: Breakpoint) => boolean): number {
-  const arch = gaugeWidth / 4;
-  if (isAtLeast("3xl")) return LABEL_OFFSET["3xl"];
-  if (isAtLeast("2xl")) return LABEL_OFFSET["2xl"];
-  if (isAtLeast("xl")) {
-    return arch > MIN_WIDTH.lg ? LABEL_OFFSET.xl : LABEL_OFFSET.xl - (MIN_WIDTH.lg - arch) / 2;
-  }
-  if (isAtLeast("lg")) return 0;
-  if (isAtLeast("md")) {
-    return arch > MIN_WIDTH.lg ? LABEL_OFFSET.md : LABEL_OFFSET.md - (MIN_WIDTH.lg - arch) / 2;
-  }
-  if (isAtLeast("sm")) {
-    return (MIN_WIDTH.lg - arch) / 2 > LABEL_OFFSET.sm ? 0 : LABEL_OFFSET.sm - (MIN_WIDTH.lg - arch) / 2;
-  }
-  if (arch < MIN_WIDTH.sm) {
-    const gap = (MIN_WIDTH.sm - arch) / 2;
-    return gap < LABEL_OFFSET.sm ? LABEL_OFFSET.sm - gap : 0;
-  }
-  return LABEL_OFFSET.sm;
+/**
+ * Side padding that puts each info block under the middle of its end of the arch. The blocks are
+ * a quarter of the chart wide; the arch's ends sit a little further in as the chart gets wider,
+ * and by a fixed 20px of ring inset.
+ */
+export function infoPadding(chartWidth: number): number {
+  return Math.round(0.0136 * chartWidth + 18.6);
 }
 
-/** Text sizes by screen width: [xs, sm, md and up]. */
-function pick<T>(isAtLeast: (min: Breakpoint) => boolean, xs: T, sm: T, md: T): T {
-  return isAtLeast("md") ? md : isAtLeast("sm") ? sm : xs;
+/** The hover panel's size at full scale, and how much it scales down on narrow charts. */
+export const PANEL_SIZE = { width: 172, height: 145 } as const;
+
+/** How much larger the text under the gauge and the panels get on the widest charts. */
+export const textScale = (isAtLeast: (min: Breakpoint) => boolean) =>
+  isAtLeast("3xl") ? 1.5 : isAtLeast("2xl") ? 1.3 : isAtLeast("xl") ? 1.15 : 1;
+
+export const panelScale = (isAtLeast: (min: Breakpoint) => boolean) =>
+  isAtLeast("md") ? textScale(isAtLeast) : isAtLeast("sm") ? 0.85 : 0.72;
+
+/** Text sizes by the chart's width: [xs, sm, md and up]; the md size grows on the widest charts. */
+function pick(isAtLeast: (min: Breakpoint) => boolean, xs: number, sm: number, md: number): number {
+  return isAtLeast("md") ? md * textScale(isAtLeast) : isAtLeast("sm") ? sm : xs;
 }
 
 export function MiddleContent({ children, style }: { children?: ReactNode; style?: CSSProperties }) {
@@ -53,7 +46,7 @@ export function MiddleContent({ children, style }: { children?: ReactNode; style
         fontSize: pick(isAtLeast, 12, 16, 17.5),
         letterSpacing: pick(isAtLeast, 0.12, 0.16, 0.175),
         maxWidth: isAtLeast("sm") ? undefined : 70,
-        paddingBottom: isAtLeast("sm") ? 20 : 10,
+        paddingBottom: (isAtLeast("sm") ? 20 : 10) * textScale(isAtLeast),
         ...style,
       }}
     >
@@ -111,6 +104,9 @@ export function EntityInfo({
   const [open, setOpen] = useState(false);
   const [buttonHeight, setButtonHeight] = useState(0);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  // Sideways shift, in px, that keeps the panel inside the chart.
+  const [panelShift, setPanelShift] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMiddle = middleContent !== undefined && middleContent !== null;
@@ -165,6 +161,16 @@ export function EntityInfo({
   };
 
   const showPanel = Boolean(popover) && (open || hovered) && interactive;
+  const scale = panelScale(isAtLeast);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const bounds = panel?.closest("[data-speedometer-root]")?.getBoundingClientRect();
+    if (!showPanel || !panel || !bounds) return;
+    const rect = panel.getBoundingClientRect();
+    const left = rect.left - panelShift;
+    const right = rect.right - panelShift;
+    setPanelShift(Math.max(bounds.left - left, Math.min(0, bounds.right - right)));
+  }, [showPanel, scale, buttonHeight]);
   const fade: CSSProperties = { opacity: showPanel ? 0 : 1, transition: "opacity 300ms" };
   const accent = isBenchmark ? TEAL : "#000";
   const textSize = pick(isAtLeast, 14, 16, 17.5);
@@ -173,7 +179,6 @@ export function EntityInfo({
   return (
     <div
       style={{
-        minWidth: isAtLeast("md") ? MIN_WIDTH.lg : MIN_WIDTH.sm,
         width,
         display: "flex",
         flexDirection: "column",
@@ -216,11 +221,12 @@ export function EntityInfo({
                 display: "flex",
                 justifyContent: "center",
                 alignItems: "center",
-                gap: 10,
+                gap: 10 * textScale(isAtLeast),
                 textAlign: "center",
-                width: isAtLeast("sm") ? 172 : 100,
-                marginBottom: 10,
-                padding: "4px 24px",
+                width: Math.min((isAtLeast("sm") ? 172 : 100) * textScale(isAtLeast), width),
+                marginBottom: 10 * textScale(isAtLeast),
+                padding: width < 150 ? "4px 8px" : `${4 * textScale(isAtLeast)}px ${24 * textScale(isAtLeast)}px`,
+                whiteSpace: "nowrap",
                 borderRadius: 15,
                 boxSizing: "border-box",
                 fontWeight: 500,
@@ -229,7 +235,9 @@ export function EntityInfo({
                 letterSpacing: pick(isAtLeast, 0.12, 0.15, 0.165),
                 color: accent,
                 outline: `1px solid ${active ? accent : isBenchmark ? "#CFE3E9" : "#E5E7EB"}`,
-                transition: "outline-color 200ms",
+                // hidden under a hover panel, which can be narrower than the pill
+                opacity: fade.opacity,
+                transition: "outline-color 200ms, opacity 300ms",
               }}
             >
               {label}
@@ -273,7 +281,7 @@ export function EntityInfo({
               lineHeight: 1.2,
               textOverflow: "ellipsis",
               letterSpacing: pick(isAtLeast, 0.3, 0.42, 0.44),
-              fontSize: isNoData ? pick(isAtLeast, 30, 37, 37) : pick(isAtLeast, 30, 42, 44),
+              fontSize: isNoData ? pick(isAtLeast, 26, 37, 37) : pick(isAtLeast, 26, 42, 44),
             }}
           >
             {valueText}
@@ -283,52 +291,65 @@ export function EntityInfo({
 
         {popover ? (
           <div
-            // Shown over the entity's block, which fades out underneath.
+            ref={panelRef}
+            // Shown over the entity's block, which fades out underneath. It scales down with the
+            // chart, and is moved sideways when it would stick out of it.
             style={{
               position: "absolute",
               left: "50%",
               marginTop: -buttonHeight,
-              width: 172,
-              height: 145,
+              width: PANEL_SIZE.width * scale,
+              height: PANEL_SIZE.height * scale,
               boxSizing: "border-box",
-              padding: "3px 12px 12px",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              borderRadius: 14,
+              borderRadius: 14 * scale,
               background: "#fff",
               boxShadow: "0 1px 12px rgba(0,0,0,0.35)",
-              transition: "all 300ms ease-out",
-              transform: `translate(-50%, ${showPanel ? 0 : 10}px)`,
+              transition: "opacity 300ms ease-out, transform 300ms ease-out",
+              transform: `translate(calc(-50% + ${panelShift}px), ${showPanel ? 0 : 10}px)`,
               opacity: showPanel ? 1 : 0,
               visibility: showPanel ? "visible" : "hidden",
               pointerEvents: showPanel ? "auto" : "none",
+              overflow: "hidden",
             }}
           >
             <div
               style={{
-                width: "100%",
-                height: pick(isAtLeast, 34, 40, 44),
-                marginBottom: 8,
-                paddingTop: 4,
+                width: PANEL_SIZE.width,
+                height: PANEL_SIZE.height,
+                transform: `scale(${scale})`,
+                transformOrigin: "top left",
                 boxSizing: "border-box",
-                overflow: "hidden",
-                textAlign: "center",
-                textOverflow: "ellipsis",
-                overflowWrap: "anywhere",
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-                fontWeight: 600,
-                lineHeight: 1.2,
-                fontSize: panelTitleSize,
-                letterSpacing: pick(isAtLeast, 0.12, 0.15, 0.165),
-                color: accent,
+                padding: "3px 12px 12px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
               }}
             >
-              {description}
+              <div
+                style={{
+                  width: "100%",
+                  height: 44,
+                  marginBottom: 8,
+                  paddingTop: 4,
+                  boxSizing: "border-box",
+                  overflow: "hidden",
+                  textAlign: "center",
+                  textOverflow: "ellipsis",
+                  overflowWrap: "anywhere",
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                  fontSize: 16.5,
+                  letterSpacing: 0.165,
+                  color: accent,
+                }}
+              >
+                {description}
+              </div>
+              {popover}
             </div>
-            {popover}
           </div>
         ) : null}
       </div>

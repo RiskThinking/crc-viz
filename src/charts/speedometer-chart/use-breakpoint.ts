@@ -1,34 +1,36 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext } from "react";
 
-// The app's screen breakpoints (Tailwind's, plus 3xl). The chart sizes its text
-// from the screen width, as the Velo summary page does.
-const BREAKPOINTS = [
-  ["3xl", 1920],
-  ["2xl", 1536],
-  ["xl", 1280],
-  ["lg", 1024],
-  ["md", 768],
-  ["sm", 640],
+// Size steps named like the app's screen breakpoints (Tailwind's, plus 3xl), but taken from the
+// chart's own width, not the window's: the chart follows the container it is put in.
+// Each is the narrowest chart width, in px, that gets the step.
+const STEPS = [
+  ["3xl", 1100],
+  ["2xl", 900],
+  ["xl", 700],
+  ["lg", 560],
+  ["md", 460],
+  ["sm", 360],
   ["xs", 0],
 ] as const;
 
-export type Breakpoint = (typeof BREAKPOINTS)[number][0];
+export type Breakpoint = (typeof STEPS)[number][0];
 const ORDER: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
 
-const current = (): Breakpoint => {
-  const width = typeof window === "undefined" ? 0 : window.innerWidth;
-  return (BREAKPOINTS.find(([, min]) => width >= min) ?? BREAKPOINTS[BREAKPOINTS.length - 1])[0];
-};
+/** The size step for a chart this wide. */
+export function breakpointForWidth(width: number): Breakpoint {
+  return (STEPS.find(([, min]) => width >= min) ?? STEPS[STEPS.length - 1])[0];
+}
 
-/** The current screen breakpoint, and whether the screen is at least a given one. */
+export const isAtLeastFor =
+  (breakpoint: Breakpoint) =>
+  (min: Breakpoint): boolean =>
+    ORDER.indexOf(breakpoint) >= ORDER.indexOf(min);
+
+/** Set by the chart, from its measured width. */
+export const BreakpointContext = createContext<Breakpoint>("xl");
+
+/** The chart's size step, and whether it is at least a given one. */
 export function useBreakpoint() {
-  const [breakpoint, setBreakpoint] = useState<Breakpoint>(current);
-  useEffect(() => {
-    const onResize = () => setBreakpoint(current());
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-  const isAtLeast = (min: Breakpoint) => ORDER.indexOf(breakpoint) >= ORDER.indexOf(min);
-  return { breakpoint, isAtLeast };
+  const breakpoint = useContext(BreakpointContext);
+  return { breakpoint, isAtLeast: isAtLeastFor(breakpoint) };
 }
