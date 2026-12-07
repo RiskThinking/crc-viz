@@ -12,6 +12,17 @@ const external = [
   "react/jsx-runtime",
 ].map((name) => new RegExp(`^${name}(/.*)?$`));
 
+// The speedometer gauge is derived from react-d3-speedometer (MIT), whose licence
+// asks for its notice to travel with copies of the code. Put it at the top of the
+// charts bundle, which contains the gauge.
+const gaugeLicence = fs
+  .readFileSync(
+    path.resolve(__dirname, "src/charts/speedometer-chart/gauge/LICENSE-react-d3-speedometer"),
+    "utf8",
+  )
+  .trim();
+const chartsBanner = `/*! react-d3-speedometer (derived code in SpeedometerChart)\n\n${gaugeLicence}\n*/`;
+
 export default defineConfig({
   esbuild: { jsx: "automatic" },
   build: {
@@ -26,6 +37,9 @@ export default defineConfig({
       formats: ["es"],
       fileName: (_format, entryName) => `${entryName}.js`,
     },
-    rollupOptions: { external },
+    rollupOptions: {
+      external,
+      output: { banner: (chunk) => (chunk.name === "charts" ? chartsBanner : "") },
+    },
   },
 });
