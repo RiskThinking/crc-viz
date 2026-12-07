@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { IMPACT_CLIMATE_RISK_COLOURS, SpeedometerChart } from "../../src/charts";
 
@@ -36,7 +36,7 @@ const meta = {
           "- **Entities.** `focus` (black needle) and optional `benchmark` (teal needle) are `{ label, description, value, tooltip?, analysis?, popover?, needleHref? }`. `value` is a percentage; text such as `\"No Data\"` is shown as it is, with no needle.",
           "- **Hover.** Hovering a needle shows a tooltip in the same style as the other charts: the entity's name, and its score next to a swatch in the colour of the gauge segment it falls in. Hovering an entity's name brings its needle forward, dims the other needle, outlines the pill in the needle's colour and fades the other entity's text.",
           "- **Optional parts.** Hover panels are off unless an entity has `analysis` (Velo's icons) or `popover` (your own content). The pill, name, score and middle text each have a `show…` prop.",
-          "- **Size.** It fills the width of its parent and the height follows. Text and needle sizes follow the screen width, as on the Velo page.",
+          "- **Size.** It fills the width of its parent and the height follows. Text and needle sizes follow the chart's own width, not the window's.",
         ].join("\n"),
       },
     },
@@ -44,11 +44,15 @@ const meta = {
   argTypes: { focus: entityDoc, benchmark: entityDoc },
   decorators: [
     // The chart fills the width of its parent; the height follows.
-    (Story) => (
-      <div style={{ width: 720, maxWidth: "100%", margin: "0 auto", padding: 16 }}>
+    // A story can set `parameters.fullWidth` to lay itself out, without this 720px column.
+    (Story, context) =>
+      context.parameters.fullWidth ? (
         <Story />
-      </div>
-    ),
+      ) : (
+        <div style={{ width: 720, maxWidth: "100%", margin: "0 auto", padding: 16 }}>
+          <Story />
+        </div>
+      ),
   ],
 } satisfies Meta<typeof SpeedometerChart>;
 
@@ -229,4 +233,106 @@ export const CustomPopover: Story = {
     benchmark,
     middleLabel: "2050 HORIZON",
   },
+};
+
+// The smallest container the chart is made for, in px, both ways.
+const MIN_SIZE = 300;
+
+// The resizable box the Responsive stories share: sliders, a size readout and a draggable corner.
+// `minSize` lowers the smallest width and height of the box, to see the chart below its supported size.
+function ResponsiveBox({
+  minSize = MIN_SIZE,
+  ...args
+}: ComponentProps<typeof SpeedometerChart> & { minSize?: number }) {
+    const [size, setSize] = useState({ width: 300, height: 310 });
+    const box = useRef<HTMLDivElement | null>(null);
+    // Dragging the corner of the box moves the sliders and the readout with it.
+    useEffect(() => {
+      const node = box.current;
+      if (!node) return;
+      const observer = new ResizeObserver(() => {
+        const width = node.offsetWidth;
+        const height = node.offsetHeight;
+        setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
+      });
+      observer.observe(node);
+      return () => observer.disconnect();
+    }, []);
+    const slider = (label: string, key: "width" | "height", min: number, max: number) => (
+      <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {label}
+        <input
+          type="range"
+          min={min}
+          max={max}
+          value={size[key]}
+          onChange={(e) => setSize({ ...size, [key]: Number(e.target.value) })}
+        />
+        <span style={{ width: 52 }}>{size[key]}px</span>
+      </label>
+    );
+    return (
+      <div style={{ padding: 16, fontFamily: "'Noto Sans', sans-serif", fontSize: 13 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 24, marginBottom: 12 }}>
+          {slider("Width", "width", minSize, 1400)}
+          {slider("Height", "height", minSize, 900)}
+          <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+            {size.width} × {size.height} px
+          </strong>
+        </div>
+        <div
+          ref={box}
+          style={{
+            width: size.width,
+            height: size.height,
+            minWidth: minSize,
+            minHeight: minSize,
+            maxWidth: "100%",
+            overflow: "auto",
+            resize: "both",
+            border: "1px dashed #9ca3af",
+            boxSizing: "border-box",
+          }}
+        >
+          <SpeedometerChart {...args} />
+        </div>
+      </div>
+    );
+}
+
+/**
+ * Only the gauge: no pill, name, score, middle text or hover panels. The box can be any size,
+ * down to 100 × 100, below the 300 × 300 the chart is made for, to see how the gauge behaves.
+ */
+export const ResponsiveGaugeOnly: Story = {
+  parameters: { fullWidth: true },
+  args: {
+    focus,
+    benchmark,
+    showPill: false,
+    showTitle: false,
+    showValue: false,
+    showMiddleLabel: false,
+    fitHeight: true,
+  },
+  render: (args) => <ResponsiveBox {...args} minSize={100} />,
+};
+
+/**
+ * The chart fills the width of its container and its height follows the width. With `fitHeight`
+ * (on here) the gauge also shrinks to fit a container that is shorter than that, and the text under
+ * it and the hover panels take the size that suits the smaller gauge.
+ * Turn it off in the controls to see the gauge keep its width and clip. Change the width and height
+ * with the sliders, or drag the corner of the box (down to 300 × 300, the smallest size the chart is made for); the sliders and the size readout follow the box. The text sizes follow the width of the box,
+ * not the window.
+ */
+export const Responsive: Story = {
+  parameters: { fullWidth: true },
+  args: {
+    focus: { ...focus, analysis: analysis("a") },
+    benchmark: { ...benchmark, analysis: analysis("b") },
+    middleLabel: "2050 HORIZON",
+    fitHeight: true,
+  },
+  render: (args) => <ResponsiveBox {...args} />,
 };
