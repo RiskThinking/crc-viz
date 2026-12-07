@@ -126,7 +126,7 @@ const panelClass = (uiStyle: BaseMapUiStyle, placement?: MapOverlayPlacement) =>
 const baseMapTileClass = (isSelected: boolean, uiStyle: BaseMapUiStyle) =>
   uiStyle === "dark"
     ? isSelected
-      ? "bg-indicators-active-3 text-white hover:bg-indicator-active-4 hover:text-white"
+      ? "bg-indicators-active-3 text-white ring-2 ring-indicators-active-dark hover:bg-indicator-active-4 hover:text-white"
       : "text-white hover:bg-indicator-active-4 hover:text-white"
     : isSelected
       ? "bg-highlight text-black hover:bg-indicators-active-3 hover:text-white"
@@ -164,7 +164,9 @@ function Segmented<T extends string>({
           onClick={() => onChange(mode)}
           className={`flex-1 rounded border px-2 py-1.5 text-[10px] font-semibold tracking-[0.02em] transition-colors ${
             value === mode
-              ? "border-indicators-active-3 bg-indicators-active-3/15"
+              ? uiStyle === "dark"
+                ? "border-indicators-active-dark bg-indicators-active-dark/20 text-white"
+                : "border-indicators-active-3 bg-indicators-active-3/15"
               : uiStyle === "dark"
                 ? "border-white/20 hover:bg-white/10"
                 : "border-black/15 hover:bg-black/5"
@@ -228,7 +230,13 @@ function FieldSelect({
                 uiStyle === "dark"
                   ? "border-white/25 bg-black/25"
                   : "border-black/15 bg-white/80"
-              } ${open ? "border-indicators-active-3" : ""}`}
+              } ${
+                open
+                  ? uiStyle === "dark"
+                    ? "border-indicators-active-dark"
+                    : "border-indicators-active-3"
+                  : ""
+              }`}
             >
               <span className="min-w-0 flex-1 truncate pr-5">{display}</span>
               <MdArrowForwardIos
@@ -701,7 +709,7 @@ export default function ConfigControl({
           flex-col items-center justify-center gap-1 overflow-hidden rounded-md
           border-2 p-1.5 text-left font-inherit
           transition-[border-color] duration-200 ease-out
-          data-open:border-indicators-active-3
+          ${uiStyle === "dark" ? "data-open:border-indicators-active-dark" : "data-open:border-indicators-active-3"}
           ${panelClass(uiStyle, layout === "overlay" ? "floating" : undefined)}
         `}
       >
@@ -789,7 +797,9 @@ export default function ConfigControl({
                       }
                       className={`flex min-w-0 flex-1 items-center gap-2 rounded px-1.5 py-1.5 text-left transition-colors ${
                         isOpen
-                          ? "bg-indicators-active-3/18"
+                          ? uiStyle === "dark"
+                            ? "bg-indicators-active-dark/20 outline outline-1 outline-indicators-active-dark"
+                            : "bg-indicators-active-3/18"
                           : uiStyle === "dark"
                             ? "hover:bg-white/10"
                             : "hover:bg-black/5"

@@ -19,6 +19,7 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ### Changed
 
+- Map settings on the dark base map: selected options (fill and stroke buttons, base map tile, open layer, open dropdowns) use a lighter blue (`--color-indicators-active-dark`) so the outline and fill show against the dark panel. The light panel is unchanged.
 - Filled square swatches in the tooltip have a thin grey outline, so a dark colour stays visible on the dark card and a pale one on the light card. This applies to every chart's tooltip.
 
 ## [0.5.0] - 2026-12-02
