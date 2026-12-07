@@ -12,6 +12,8 @@
   --color-highlight: #cddffe;
   --color-indicators-active-3: #2e5596;
   --color-indicator-active-4: #163569;
+  /* Lighter tint of the active blue, readable on the dark panel (#465162). */
+  --color-indicators-active-dark: #8fb3ee;
 }
 
 @utility z-map-overlay {

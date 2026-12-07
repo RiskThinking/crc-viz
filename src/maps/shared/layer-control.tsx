@@ -35,7 +35,7 @@ const layerPanelClass = (uiStyle: BaseMapUiStyle) =>
 const baseMapTileClass = (isSelected: boolean, uiStyle: BaseMapUiStyle) => {
   if (uiStyle === "dark") {
     return isSelected
-      ? "bg-indicators-active-3 text-white hover:bg-indicator-active-4 hover:text-white"
+      ? "bg-indicators-active-3 text-white ring-2 ring-indicators-active-dark hover:bg-indicator-active-4 hover:text-white"
       : "text-white hover:bg-indicator-active-4 hover:text-white";
   }
 
@@ -84,7 +84,7 @@ const LayerControl = ({
           block w-[82px] h-[63px] p-0 m-0 box-border cursor-pointer overflow-hidden
           rounded-md border-2 text-left font-inherit
           transition-[border-color] duration-200 ease-out appearance-none
-          data-[open]:border-indicators-active-3
+          ${uiStyle === "dark" ? "data-[open]:border-indicators-active-dark" : "data-[open]:border-indicators-active-3"}
           ${layerPanelClass(uiStyle)}
         `}
       >
