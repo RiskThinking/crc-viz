@@ -4,8 +4,8 @@ import { type ChartTooltipStyle, renderChartTooltip } from "../shared";
 import type { NeedleHover } from "./gauge/config";
 import { Gauge } from "./gauge/gauge";
 import { CLIMATE_RISK_COLOURS, NEEDLE_FOCUS, type NeedleFocus } from "./gauge/constants";
-import { EntityInfo, MiddleContent, type TitleHover, infoPadding } from "./speedometer-info";
-import { useBreakpoint } from "./use-breakpoint";
+import { EntityInfo, MiddleContent, PANEL_SIZE, type TitleHover, infoPadding, panelScale, textScale } from "./speedometer-info";
+import { type Breakpoint, BreakpointContext, breakpointForWidth, isAtLeastFor } from "./use-breakpoint";
 
 export type SpeedometerTooltip = {
   /** Heading. Default: the entity's `description`, else its `label`. */
@@ -79,13 +79,30 @@ export type SpeedometerChartProps = {
   showPopover?: boolean;
   /** Needle sweep in milliseconds. 0 turns it off. Default 500. */
   animationMs?: number;
-  /** Tick label size. Default follows the screen width, 10px to 20px. */
+  /**
+   * Also shrink the chart to fit the height of its container, not only the width. The container
+   * needs a height of its own (a fixed or a `100%` height, in a parent that has one); in a parent
+   * whose height follows its content there is nothing to fit. Default false.
+   */
+  fitHeight?: boolean;
+  /** Tick label size. Default follows the chart's width, 10px to 20px. */
   tickFontSize?: string;
   /** Aria label of the gauge. Default "Speedometer". */
   ariaLabel?: string;
 };
 
 // A stable function, so the default does not look like a changed prop and redraw the gauge.
+// The smallest the gauge gets when fitting a short container: the supported minimum, 300px (a 320px phone with 10px of padding each side).
+const MIN_FIT_WIDTH = 300;
+const ORDER: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
+// The text row's height by size step, for the default row (pill, name, score and middle text).
+// Only three sizes exist: xs, sm, and md and up.
+const INFO_HEIGHT = { xs: 79, sm: 106, md: 112 } as const;
+const infoGroup = (step: Breakpoint) => (step === "xs" ? "xs" : step === "sm" ? "sm" : "md");
+// The row's height at a size step: the base height, larger where the text is.
+const infoHeightAt = (step: Breakpoint) => INFO_HEIGHT[infoGroup(step)] * textScale(isAtLeastFor(step));
+// Room kept below the hover panel, so its rounded corners are not cut by the container.
+const PANEL_MARGIN = 16;
 const percentLabel = (value: string) => `${value}%`;
 
 const asNumber = (value: SpeedometerEntity["value"]): number | null => {
@@ -110,23 +127,28 @@ export function formatValueText(value: SpeedometerEntity["value"]): string {
 const isTextValue = (value: SpeedometerEntity["value"]) =>
   value === null || value === undefined || value === "" || Number.isNaN(Number(value));
 
-function useWidth<T extends HTMLElement>() {
+function useSize<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    setWidth(node.clientWidth);
-    const observer = new ResizeObserver(() => setWidth(node.clientWidth));
+    const read = () =>
+      setSize((old) =>
+        old.width === node.clientWidth && old.height === node.clientHeight
+          ? old
+          : { width: node.clientWidth, height: node.clientHeight },
+      );
+    read();
+    const observer = new ResizeObserver(read);
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  return { ref, width };
+  return { ref, ...size };
 }
 
-/** Gauge, needle and tick sizes by screen width. */
-function useGaugeSettings() {
-  const { isAtLeast } = useBreakpoint();
+/** Gauge, needle and tick sizes by the chart's width. */
+function gaugeSettings(isAtLeast: (min: Breakpoint) => boolean) {
   if (isAtLeast("3xl")) return { fontSize: "20px", needleHeightRatio: 0.94, labelInset: 10 };
   if (isAtLeast("2xl")) return { fontSize: "18px", needleHeightRatio: 0.93, labelInset: 10 };
   if (isAtLeast("xl")) return { fontSize: "16px", needleHeightRatio: 0.92, labelInset: 10 };
@@ -139,7 +161,7 @@ function useGaugeSettings() {
 /**
  * A half-circle gauge of ten coloured segments with one needle, or two to
  * compare an entity with a benchmark, and the score of each underneath. The
- * layout and text sizes follow the screen width, like the Velo summary page.
+ * layout and text sizes follow the chart's own width, not the window's.
  * Fills the width of its container; the height follows.
  */
 export function SpeedometerChart({
@@ -158,12 +180,12 @@ export function SpeedometerChart({
   showValue = true,
   showMiddleLabel = true,
   animationMs = 500,
+  fitHeight = false,
   tickFontSize,
   ariaLabel = "Speedometer",
 }: SpeedometerChartProps) {
-  const { ref, width } = useWidth<HTMLDivElement>();
-  const { isAtLeast } = useBreakpoint();
-  const settings = useGaugeSettings();
+  const { ref, width, height } = useSize<HTMLDivElement>();
+  const [infoUnit, setInfoUnit] = useState(0);
   const [titleHover, setTitleHover] = useState<TitleHover>(null);
   // One timer for both entities. Leaving an entity clears the focus after a short
   // delay, and entering either entity cancels it, so a delay started by the entity
@@ -187,6 +209,7 @@ export function SpeedometerChart({
   const hasMiddle = showMiddleLabel && middleLabel !== undefined && middleLabel !== null;
   // With everything under the gauge hidden there is nothing to hover, so the row goes too.
   const showInfo = showPill || showTitle || showValue || hasMiddle;
+  const infoRef = useRef<HTMLDivElement | null>(null);
   const infoProps = { showPill, showTitle, showValue };
   const focusPanel = panelFor(focus, showPopover);
   const benchmarkPanel = benchmark ? panelFor(benchmark, showPopover) : undefined;
@@ -196,8 +219,45 @@ export function SpeedometerChart({
   const focusStyled = titleHover === "focus" && !(focusPanel && !isTextValue(focus.value));
   const benchmarkStyled =
     titleHover === "benchmark" && !(benchmarkPanel && benchmark && !isTextValue(benchmark.value));
-  const padding = infoPadding(width, isAtLeast);
-  const gaugeHeight = width / 2 + width / 25;
+  // Sizes. The gauge is as wide as the container, or, with `fitHeight`, as wide as lets it and
+  // the text under it fit the container's height, but not below MIN_FIT_WIDTH. The text sizes
+  // follow the width the gauge ends up with, so a gauge made smaller by a short container
+  // gets smaller text too. The height of the text row depends on the size step, so the step
+  // is the largest one the gauge's own width allows: the steps are tried from the largest down,
+  // which gives one answer for any container and cannot flip back and forth.
+  // Panels belong to the text row, so with no row there is nothing below the gauge to make room for.
+  const panelsOn = showInfo && Boolean(focusPanel || benchmarkPanel);
+  const sizing = (() => {
+    const floor = Math.min(width, MIN_FIT_WIDTH);
+    const fit = fitHeight && height > 0 && width > 0;
+    for (let i = ORDER.indexOf(breakpointForWidth(width)); i >= 0; i--) {
+      const step = ORDER[i];
+      const atLeast = isAtLeastFor(step);
+      const gapAt = !showInfo ? 0 : atLeast("sm") ? 6 : 12;
+      const below = Math.max(
+        showInfo ? infoUnit * infoHeightAt(step) : 0,
+        panelsOn ? PANEL_SIZE.height * panelScale(atLeast) + PANEL_MARGIN : 0,
+      );
+      const w = fit ? Math.max(floor, Math.min(width, (height - gapAt - below) / 0.54)) : width;
+      if (i === 0 || ORDER.indexOf(breakpointForWidth(w)) >= i) return { step, w, gap: gapAt, below };
+    }
+    return { step: "xs" as Breakpoint, w: width, gap: 12, below: 0 };
+  })();
+  const { step: breakpoint, w: gaugeWidth, gap, below: belowGauge } = sizing;
+  const isAtLeast = isAtLeastFor(breakpoint);
+  const settings = gaugeSettings(isAtLeast);
+  const padding = infoPadding(gaugeWidth);
+  const gaugeHeight = gaugeWidth / 2 + gaugeWidth / 25;
+  // The text row's height in the units of INFO_HEIGHT, measured at the size step in use.
+  useEffect(() => {
+    const node = infoRef.current;
+    if (!node) return setInfoUnit(0);
+    const read = () => setInfoUnit(node.offsetHeight / infoHeightAt(breakpoint));
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [showInfo, breakpoint]);
 
   // The needle reports hover; the tooltip is drawn straight into the chart's wrapper, the
   // same way as on the ridgeline chart. It goes through a ref, not state, so moving over a
@@ -244,17 +304,20 @@ export function SpeedometerChart({
   );
 
   return (
+    <BreakpointContext.Provider value={breakpoint}>
     <div
       ref={ref}
+      data-speedometer-root=""
       style={{
         position: "relative",
         display: "flex",
         flexDirection: "column",
-        gap: 6,
+        // a little more room under the arch on the narrowest sizes, away from the 0% and 100% labels
+        gap,
         width: "100%",
-        maxWidth: isAtLeast("3xl") ? "40vw" : undefined,
         height: "100%",
-        minHeight: "fit-content",
+        minHeight: fitHeight ? 0 : "fit-content",
+        overflow: fitHeight ? "hidden" : undefined,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -262,10 +325,10 @@ export function SpeedometerChart({
       {width > 0 && (
         <div
           // keeps the gauge as wide as its container
-          style={{ display: "flex", justifyContent: "center", width, height: gaugeHeight, maxWidth: isAtLeast("3xl") ? "40vw" : undefined }}
+          style={{ display: "flex", justifyContent: "center", width: gaugeWidth, height: gaugeHeight }}
         >
           <Gauge
-            width={width}
+            width={gaugeWidth}
             height={gaugeHeight}
             value={value ?? Number.NaN}
             value2={value2 ?? Number.NaN}
@@ -281,7 +344,7 @@ export function SpeedometerChart({
             needleHref={focus.needleHref}
             needleHref2={benchmark?.needleHref}
             needleHeightRatio={settings.needleHeightRatio}
-            pointerWidth={width / 44}
+            pointerWidth={gaugeWidth / 44}
             labelInset={settings.labelInset}
             labelFontSize={tickFontSize ?? settings.fontSize}
             labelFontWeight="normal"
@@ -300,10 +363,11 @@ export function SpeedometerChart({
       )}
 
       {showInfo && (
-      <div style={{ width: "100%", boxSizing: "border-box", padding: `0 ${padding}px` }}>
+      <div style={{ width: gaugeWidth, minHeight: fitHeight ? belowGauge : undefined }}>
+      <div ref={infoRef} style={{ width: gaugeWidth, boxSizing: "border-box", padding: `0 ${padding}px` }}>
         <div style={{ display: "flex", width: "100%", minHeight: "fit-content", justifyContent: "space-between", alignItems: "stretch" }}>
           <EntityInfo
-            width={benchmark ? width / 4 : width}
+            width={benchmark ? gaugeWidth / 4 : gaugeWidth}
             label={focus.label ?? ""}
             description={focus.description ?? ""}
             valueText={formatValueText(focus.value)}
@@ -319,7 +383,7 @@ export function SpeedometerChart({
           {benchmark && hasMiddle && <MiddleContent>{middleLabel}</MiddleContent>}
           {benchmark && (
             <EntityInfo
-              width={width / 4}
+              width={gaugeWidth / 4}
               label={benchmark.label ?? ""}
               description={benchmark.description ?? ""}
               valueText={formatValueText(benchmark.value)}
@@ -334,7 +398,9 @@ export function SpeedometerChart({
           )}
         </div>
       </div>
+      </div>
       )}
     </div>
+    </BreakpointContext.Provider>
   );
 }
