@@ -373,6 +373,7 @@ export function SpeedometerChart({
             valueText={formatValueText(focus.value)}
             isNoData={isTextValue(focus.value)}
             middleContent={benchmark || !hasMiddle ? undefined : middleLabel}
+            needleColor={focusNeedleColor}
             {...infoProps}
             active={focusStyled}
             dimmed={benchmarkStyled}
@@ -389,6 +390,7 @@ export function SpeedometerChart({
               valueText={formatValueText(benchmark.value)}
               isNoData={isTextValue(benchmark.value)}
               isBenchmark
+              needleColor={benchmarkNeedleColor}
               {...infoProps}
               active={benchmarkStyled}
               dimmed={focusStyled}
