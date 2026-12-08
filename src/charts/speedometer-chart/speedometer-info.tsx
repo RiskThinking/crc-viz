@@ -5,6 +5,8 @@ import { type Breakpoint, useBreakpoint } from "./use-breakpoint";
 export type TitleHover = "focus" | "benchmark" | null;
 
 const TEAL = "#0095B2";
+// The default needle colours of the chart; the text keeps its own, darker teal with them.
+const DEFAULT_NEEDLE = { focus: "#000", benchmark: "#00ABCD" };
 const MUTED = "#595A5A";
 
 /**
@@ -66,6 +68,8 @@ export type EntityInfoProps = {
   /** Shown instead of `label`'s pill; used on the focus side when there is no benchmark. */
   middleContent?: ReactNode;
   isBenchmark?: boolean;
+  /** The needle's colour, for the pill outline when hovered, and for the text when it is not the default. */
+  needleColor?: string;
   /** Panel that opens on hover or click, under the entity's name. Nothing opens when empty. */
   popover?: ReactNode;
   /** True when the value is text ("No Data"): there is nothing to point at or open. */
@@ -89,6 +93,7 @@ export function EntityInfo({
   valueText,
   middleContent,
   isBenchmark = false,
+  needleColor,
   popover,
   isNoData,
   showPill = true,
@@ -164,15 +169,30 @@ export function EntityInfo({
   const scale = panelScale(isAtLeast);
   useLayoutEffect(() => {
     const panel = panelRef.current;
-    const bounds = panel?.closest("[data-speedometer-root]")?.getBoundingClientRect();
-    if (!showPanel || !panel || !bounds) return;
-    const rect = panel.getBoundingClientRect();
-    const left = rect.left - panelShift;
-    const right = rect.right - panelShift;
-    setPanelShift(Math.max(bounds.left - left, Math.min(0, bounds.right - right)));
+    const root = panel?.closest("[data-speedometer-root]");
+    if (!showPanel || !panel || !root) return;
+    // Keeps the panel inside the chart sideways. The panel sits centred on the block it hangs
+    // from, so its unshifted place comes from that block, not from the panel itself, which is
+    // moving while its own transition runs.
+    const clamp = () => {
+      const anchor = panel.offsetParent?.getBoundingClientRect();
+      if (!anchor) return;
+      const bounds = root.getBoundingClientRect();
+      const half = (PANEL_SIZE.width * scale) / 2;
+      const left = anchor.left + anchor.width / 2 - half;
+      const right = anchor.left + anchor.width / 2 + half;
+      setPanelShift(Math.max(bounds.left - left, Math.min(0, bounds.right - right)));
+    };
+    clamp();
+    // Resizing the chart while the panel is open moves the block it hangs from.
+    const observer = new ResizeObserver(clamp);
+    observer.observe(root);
+    return () => observer.disconnect();
   }, [showPanel, scale, buttonHeight]);
   const fade: CSSProperties = { opacity: showPanel ? 0 : 1, transition: "opacity 300ms" };
-  const accent = isBenchmark ? TEAL : "#000";
+  const needle = needleColor ?? DEFAULT_NEEDLE[isBenchmark ? "benchmark" : "focus"];
+  const accent =
+    needle !== DEFAULT_NEEDLE[isBenchmark ? "benchmark" : "focus"] ? needle : isBenchmark ? TEAL : "#000";
   const textSize = pick(isAtLeast, 14, 16, 17.5);
   const panelTitleSize = pick(isAtLeast, 12, 15, 16.5);
 
@@ -234,7 +254,7 @@ export function EntityInfo({
                 fontSize: panelTitleSize,
                 letterSpacing: pick(isAtLeast, 0.12, 0.15, 0.165),
                 color: accent,
-                outline: `1px solid ${active ? accent : isBenchmark ? "#CFE3E9" : "#E5E7EB"}`,
+                outline: `1px solid ${active ? needle : isBenchmark ? "#CFE3E9" : "#E5E7EB"}`,
                 // hidden under a hover panel, which can be narrower than the pill
                 opacity: fade.opacity,
                 transition: "outline-color 200ms, opacity 300ms",
