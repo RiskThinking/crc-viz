@@ -6,6 +6,17 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [0.6.0-alpha.1] - 2026-12-08
+
+### Changed
+
+- Map settings on the dark base map: selected options (fill and stroke buttons, base map tile, open layer, open dropdowns) use a lighter blue (`--color-indicators-active-dark`) so the outline and fill show against the dark panel. The light panel is unchanged.
+
+### Fixed
+
+- `SpeedometerChart`: a hover panel that is open while the chart is resized stays centred on its block and inside the chart.
+- `SpeedometerChart`: the outline of a hovered pill takes the needle's colour (`focusNeedleColor`, `benchmarkNeedleColor`), and the text follows when a custom colour is set.
+
 ## [0.6.0-alpha.0] - 2026-12-07
 
 ### Added
@@ -21,7 +32,6 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ### Changed
 
-- Map settings on the dark base map: selected options (fill and stroke buttons, base map tile, open layer, open dropdowns) use a lighter blue (`--color-indicators-active-dark`) so the outline and fill show against the dark panel. The light panel is unchanged.
 - Filled square swatches in the tooltip have a thin grey outline, so a dark colour stays visible on the dark card and a pale one on the light card. This applies to every chart's tooltip.
 
 ## [0.5.0] - 2026-12-02
@@ -52,5 +62,6 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[0.6.0-alpha.1]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.6.0-alpha.1
 [0.6.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.6.0-alpha.0
 [0.5.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.5.0

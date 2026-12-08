@@ -1,6 +1,6 @@
 {
   "name": "@climateriskcommons/crc-viz",
-  "version": "0.6.0-alpha.0",
+  "version": "0.6.0-alpha.1",
   "type": "module",
   "description": "Presentational charts and maps for Climate Risk Commons (CRC) and RiskThinking.ai products. Built with React, D3, Chart.js, and MapLibre GL.",
   "license": "MIT",
