@@ -41,6 +41,7 @@ export function update({
   config,
   useDualSpeedometer,
   isNeedleFocused,
+  snap = false,
 }: {
   refs: GaugeRefs;
   newValue: number;
@@ -48,6 +49,8 @@ export function update({
   config: GaugeConfig;
   useDualSpeedometer: boolean;
   isNeedleFocused: boolean;
+  /** Put the needles straight at their values, with no sweep (a redraw after a resize). */
+  snap?: boolean;
 }) {
   const { needleFocus } = config;
   const scale = configureScale(config);
@@ -64,32 +67,26 @@ export function update({
   const shadow1 = needleFocus === NEEDLE_FOCUS.needle ? FOCUSED_SHADOW_1 : null;
   const shadow2 = needleFocus === NEEDLE_FOCUS.needle2 ? FOCUSED_SHADOW_2 : null;
 
+  // A selection that moves the needle: a transition, or the selection itself when snapping.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const move = (sel: any) => (snap ? sel : sel?.transition().duration(duration).ease(ease));
   const angle = angleOf(newValue);
   const opacity = isValidNumber(newValue) ? dim1 : 0;
-  refs.pointer
-    ?.transition()
-    .duration(duration)
-    .ease(ease)
-    .attr("transform", `rotate(${angle})`)
+  move(refs.pointer)
+    ?.attr("transform", `rotate(${angle})`)
     .style("opacity", opacity)
     .style("filter", shadow1 as string);
-  refs.pointerBase
-    ?.transition()
-    .duration(duration)
-    .ease(ease)
-    .attr("transform", `rotate(${angle + 90})`)
+  move(refs.pointerBase)
+    ?.attr("transform", `rotate(${angle + 90})`)
     .style("opacity", opacity);
 
   if (useDualSpeedometer) {
     const opacity2 = isValidNumber(newValue2) ? dim2 : 0;
-    refs.pointer2
-      ?.transition()
-      .duration(duration)
-      .ease(ease)
-      .attr("transform", `rotate(${angleOf(newValue2)})`)
+    move(refs.pointer2)
+      ?.attr("transform", `rotate(${angleOf(newValue2)})`)
       .style("opacity", opacity2)
       .style("filter", shadow2 as string);
-    refs.pointer2Base?.transition().duration(duration).ease(ease).style("opacity", opacity2);
+    move(refs.pointer2Base)?.style("opacity", opacity2);
   }
 
   refs.arcs.attr("fill", (d: number, i: number) => segmentColour(config, d, i));

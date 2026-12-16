@@ -27,6 +27,7 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 - `DonutChart`: one slice with a `null`, `undefined` or `NaN` value no longer blanks the whole ring; the slice is left out.
 - `CurveChart` skips points with a missing coordinate, and the line joins its neighbours. A series left with no points shows "No data".
 - `BarLineChart` leaves a gap for `undefined` and `NaN` values, as it does for `null`.
+- `SpeedometerChart` no longer sends the needles back to zero and sweeps them up again each time the chart is resized, which pinned them at zero during a window drag. A first draw, or a value that changes, still animates.
 
 ## [0.6.0] - 2026-12-11
 

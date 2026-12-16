@@ -50,15 +50,16 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
   }
 
   componentDidUpdate(prevProps: GaugeProps) {
-    if (
-      this.props.forceRender ||
-      drawingChanged(prevProps, this.props) ||
-      // A needle is only drawn for a valid value, so one that appears or goes
-      // away (e.g. "No Data" to a score) needs a redraw, not just a move.
+    // A needle is only drawn for a valid value, so one that appears or goes
+    // away (e.g. "No Data" to a score) needs a redraw, not just a move.
+    const needleAppearsOrGoes =
       isValidNumber(this.props.value) !== isValidNumber(prevProps.value) ||
-      isValidNumber(this.props.value2) !== isValidNumber(prevProps.value2)
-    ) {
-      this.renderGauge();
+      isValidNumber(this.props.value2) !== isValidNumber(prevProps.value2);
+    if (this.props.forceRender || drawingChanged(prevProps, this.props) || needleAppearsOrGoes) {
+      // A redraw that only follows a resize or restyle keeps the needles where they were instead
+      // of sweeping them up from zero again, which during a window drag would pin them at zero.
+      const valuesSame = this.props.value === prevProps.value && this.props.value2 === prevProps.value2;
+      this.renderGauge(this.refs_ !== null && valuesSame && !needleAppearsOrGoes);
     } else {
       this.updateReadings();
     }
@@ -81,7 +82,7 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
     );
   }
 
-  private renderGauge() {
+  private renderGauge(snap = false) {
     const parent = this.gaugeDiv?.parentElement;
     if (!this.gaugeDiv || !parent) return;
 
@@ -110,6 +111,7 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
       config: this.config,
       useDualSpeedometer: Boolean(this.props.useDualSpeedometer),
       isNeedleFocused: false,
+      snap,
     });
   }
 
