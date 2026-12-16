@@ -649,6 +649,20 @@ export const HAZARD_UNIT_SEMANTICS: Record<string, HazardInfo> = {
   },
 };
 
+const HAZARD_ENTRIES: (HazardInfo & { id: string })[] = Object.entries(
+  HAZARD_UNIT_SEMANTICS,
+).map(([id, info]) => ({ id, ...info }));
+
+const HAZARD_BY_SEMANTICS = new Map<string, HazardInfo & { id: string }>();
+for (const h of HAZARD_ENTRIES) {
+  const sem = h.semantics?.toLowerCase();
+  if (sem && !HAZARD_BY_SEMANTICS.has(sem)) HAZARD_BY_SEMANTICS.set(sem, h);
+}
+
+const HAZARD_BY_LENGTH = [...HAZARD_ENTRIES].sort(
+  (x, y) => y.id.length - x.id.length,
+);
+
 /**
  * The hazard a layer describes: an exact value_semantics, then an exact id
  * (visKey, layer id), then the loose `match` patterns, longest id first so
@@ -660,15 +674,25 @@ export function hazardFor(
   ...names: (string | undefined)[]
 ): (HazardInfo & { id: string }) | undefined {
   const sem = semantics?.trim().toLowerCase();
-  const entries = Object.entries(HAZARD_UNIT_SEMANTICS);
-  const byLength = [...entries].sort((x, y) => y[0].length - x[0].length);
-  const hit =
-    (sem && entries.find(([, h]) => h.semantics?.toLowerCase() === sem)) ||
-    entries.find(([id]) => names.some((n) => n?.toLowerCase() === id)) ||
-    [semantics, names.filter(Boolean).join(" ")]
-      .map((text) => text && byLength.find(([, h]) => h.match?.test(text)))
-      .find(Boolean);
-  return hit ? { id: hit[0], ...hit[1] } : undefined;
+  if (sem) {
+    const bySem = HAZARD_BY_SEMANTICS.get(sem);
+    if (bySem) return bySem;
+  }
+  // Several names can each be an id; the table's own order decides which hazard wins, as it always has.
+  const lowered = names.flatMap((n) => (n ? [n.toLowerCase()] : []));
+  if (lowered.length) {
+    const byId = HAZARD_ENTRIES.find((h) => lowered.includes(h.id));
+    if (byId) return byId;
+  }
+  if (semantics) {
+    const bySemMatch = HAZARD_BY_LENGTH.find((h) => h.match?.test(semantics));
+    if (bySemMatch) return bySemMatch;
+  }
+  const joined = names.filter(Boolean).join(" ");
+  if (joined) {
+    return HAZARD_BY_LENGTH.find((h) => h.match?.test(joined));
+  }
+  return undefined;
 }
 
 /**

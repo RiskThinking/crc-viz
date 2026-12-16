@@ -44,12 +44,15 @@ export { DEFAULT_CURVE_COLORS } from "../shared";
 
 export type CurvePoint = { x: number; y: number };
 
+/** A point as `CurveSeries.points` accepts it: one with a missing coordinate (null, undefined, NaN) is skipped, and the line joins its neighbours. */
+export type CurveInputPoint = { x: number | null | undefined; y: number | null | undefined };
+
 export type CurveSeries = {
   id: string;
   label: string;
   color?: string;
   /** x is plotted on the x axis, y on the y axis. */
-  points: CurvePoint[];
+  points: readonly CurveInputPoint[];
   /** Draw the line dashed, e.g. a baseline next to a future scenario. */
   dashed?: boolean;
 };
@@ -159,10 +162,13 @@ export function CurveChart({
           s.color ??
           ramp?.[index] ??
           DEFAULT_CURVE_COLORS[index % DEFAULT_CURVE_COLORS.length];
-        const empty = s.points.length === 0;
+        const points = s.points.filter(
+          (p): p is { x: number; y: number } => Number.isFinite(p.x) && Number.isFinite(p.y),
+        );
+        const empty = points.length === 0;
         return {
           label: empty ? `${s.label}: No data` : s.label,
-          data: s.points,
+          data: points,
           showLine: true,
           borderColor: color,
           backgroundColor: color,

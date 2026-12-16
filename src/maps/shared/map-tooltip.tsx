@@ -23,9 +23,14 @@ const useIsMdUp = (): boolean => {
   const [isMdUp, setIsMdUp] = useState(
     () =>
       typeof window !== "undefined" &&
-      window.matchMedia(`(min-width: ${MD_BREAKPOINT_PX}px)`).matches,
+      (typeof window.matchMedia === "function"
+        ? window.matchMedia(`(min-width: ${MD_BREAKPOINT_PX}px)`).matches
+        : window.innerWidth >= MD_BREAKPOINT_PX),
   );
   useLayoutEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
     const query = window.matchMedia(`(min-width: ${MD_BREAKPOINT_PX}px)`);
     const update = () => setIsMdUp(query.matches);
     update();
@@ -113,7 +118,9 @@ const useDimensions = (
   useLayoutEffect(() => {
     if (info && ref.current) {
       const { width, height } = ref.current.getBoundingClientRect();
-      setTooltipDimensions({ width, height });
+      setTooltipDimensions((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height },
+      );
     }
   }, [info, ref]);
 

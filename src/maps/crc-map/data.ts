@@ -1,7 +1,7 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { defaultVisStyle } from "./crc-defaults";
 import { H3_FIELD, defaultsFor, fallbackStyle, isIdKey } from "./layers";
-import { h3ToPolygon } from "./h3";
+import { type H3Polygon, h3PolygonWith, loadH3 } from "./h3";
 import type { MapLayer, MapLayerKind } from "./types";
 
 /** Property stamped on every feature of a GeoJSON source to name its layer. */
@@ -33,10 +33,13 @@ export function detectFormat(
 }
 
 /** Fetch / read the source as parsed JSON (objects pass straight through). */
-export async function readJson(source: MapDataSource): Promise<unknown> {
+export async function readJson(
+  source: MapDataSource,
+  signal?: AbortSignal,
+): Promise<unknown> {
   if (source instanceof File) return JSON.parse(await source.text());
   if (typeof source === "string") {
-    const res = await fetch(source);
+    const res = await fetch(source, signal ? { signal } : undefined);
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
     return res.json();
   }
@@ -51,11 +54,11 @@ function findKey(
 }
 
 /** A feature with geometry, built from its H3 index or lat/lon when it has none. */
-function withGeometry(f: Feature): Feature | null {
+function withGeometry(f: Feature, polygonFor: PolygonFor): Feature | null {
   if (f.geometry) return f;
   const props = (f.properties ?? {}) as Record<string, unknown>;
   const h3Key = findKey(props, H3_FIELD);
-  const polygon = h3Key ? h3ToPolygon(props[h3Key]) : null;
+  const polygon = h3Key ? polygonFor(props[h3Key]) : null;
   if (polygon) return { ...f, geometry: polygon };
   const latKey = findKey(props, LAT_KEY);
   const lonKey = findKey(props, LON_KEY);
@@ -67,13 +70,16 @@ function withGeometry(f: Feature): Feature | null {
   return null;
 }
 
+/** Builds the polygon of an H3 index; null when it has none. */
+export type PolygonFor = (raw: unknown) => H3Polygon | null;
+
 /**
  * Normalise GeoJSON (FeatureCollection, Feature, or bare geometry) or plain
  * JSON records (an array, or an object holding one under `data`, `records`,
  * `rows` or `items`) to a FeatureCollection. Records and features without
  * geometry are placed by their H3 index or lat/lon fields; others are dropped.
  */
-export function toFeatureCollection(input: unknown): FeatureCollection {
+export function toFeatureCollectionWith(input: unknown, polygonFor: PolygonFor): FeatureCollection {
   let list: unknown[];
   const obj = input as Record<string, unknown> | null;
   if (Array.isArray(input)) list = input;
@@ -107,10 +113,25 @@ export function toFeatureCollection(input: unknown): FeatureCollection {
             properties: rec,
             geometry: (rec.geometry as Geometry) ?? null,
           };
-    const placed = withGeometry(feature);
+    const placed = withGeometry(feature, polygonFor);
     if (placed) features.push(placed);
   }
   return { type: "FeatureCollection", features };
+}
+
+/**
+ * `toFeatureCollectionWith`, importing h3-js only when a record has an H3 index and no geometry,
+ * so data without H3 indices never loads it.
+ */
+export async function toFeatureCollectionLazy(input: unknown): Promise<FeatureCollection> {
+  let needed = false;
+  const probe = toFeatureCollectionWith(input, () => {
+    needed = true;
+    return null;
+  });
+  if (!needed) return probe;
+  const api = await loadH3();
+  return toFeatureCollectionWith(input, (raw) => h3PolygonWith(api, raw));
 }
 
 /** Count field of pre-aggregated cluster centroids (asset_count, count, ...). */

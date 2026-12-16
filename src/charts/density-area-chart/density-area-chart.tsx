@@ -26,6 +26,7 @@ import {
   TICK_STYLE,
   distributionLegendLabel,
   distributionReferenceLines,
+  finiteValues,
   legendGapPlugin,
   referenceLinesPlugin,
   textFont,
@@ -103,7 +104,8 @@ const swatchCache = new Map<string, HTMLCanvasElement>();
  * boxes are measured before web fonts load and drift away from what is drawn.)
  */
 function legendSwatch(colour: string): HTMLCanvasElement {
-  const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+  const dpr =
+    typeof window !== "undefined" ? Math.max(1, Math.round(window.devicePixelRatio || 1)) : 1;
   const key = `${colour}|${dpr}`;
   const cached = swatchCache.get(key);
   if (cached) return cached;
@@ -161,9 +163,11 @@ export function DensityAreaChart({
     () => ({
       datasets: series.map((s, index) => {
         const colour = colourFor(s, index);
+        const finite = finiteValues(s.values);
+        const empty = finite.length === 0;
         return {
-          label: distributionLegendLabel(s, unit),
-          data: densityCurve(s.values),
+          label: distributionLegendLabel(s, unit, !empty),
+          data: empty ? [] : densityCurve(finite),
           fill: "origin",
           backgroundColor: gradientFill(colour),
           borderColor: colour,
@@ -171,7 +175,7 @@ export function DensityAreaChart({
           pointRadius: 0,
           pointHoverRadius: 0,
           tension: 0,
-          hidden: s.values.length === 0,
+          hidden: empty,
           // Read by the legend, whose swatch cannot use the gradient.
           legendColour: colour,
         };

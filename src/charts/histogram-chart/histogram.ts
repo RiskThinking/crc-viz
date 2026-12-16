@@ -3,6 +3,7 @@ import {
   DEFAULT_CURVE_COLORS,
   type DistributionSeries,
   distributionLegendLabel,
+  finiteValues,
   distributionReferenceLines,
   seriesOpacity,
 } from "../shared";
@@ -28,15 +29,16 @@ export type HistogramOptions = {
 };
 
 /** Bin width by the square-root rule: (max - min) / sqrt(n), like the Velo chart. */
-export function squareRootBinWidth(values: number[] | undefined): number | null {
-  if (!values?.length) return null;
+export function squareRootBinWidth(values: readonly (number | null | undefined)[] | undefined): number | null {
+  const finite = finiteValues(values);
+  if (!finite.length) return null;
   let min = Infinity;
   let max = -Infinity;
-  for (const v of values) {
+  for (const v of finite) {
     if (v < min) min = v;
     if (v > max) max = v;
   }
-  const width = (max - min) / Math.sqrt(values.length);
+  const width = (max - min) / Math.sqrt(finite.length);
   return width > 0 ? width : null;
 }
 
@@ -85,36 +87,41 @@ export function buildHistogramBars({
     maxCategoryTicks: 12,
   };
 
-  const all = series.flatMap((s) => s.values).filter(Number.isFinite);
-  if (all.length === 0) {
+  const cleaned = series.map((s) => finiteValues(s.values));
+
+  let min = Infinity;
+  let max = -Infinity;
+  let totalFinite = 0;
+  for (const values of cleaned) {
+    totalFinite += values.length;
+    for (const v of values) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+  }
+  if (totalFinite === 0) {
     // Nothing to bin; the legend still lists every series as "No data".
     return {
       ...common,
       categories: [],
       bars: series.map((s, i) => ({
         id: s.id,
-        label: distributionLegendLabel(s, unit),
+        label: distributionLegendLabel(s, unit, cleaned[i].length > 0),
         color: colourFor(s, i),
         values: [],
       })),
     };
   }
 
-  let min = Infinity;
-  let max = -Infinity;
-  for (const v of all) {
-    if (v < min) min = v;
-    if (v > max) max = v;
-  }
-
   // The reference series sets the width. If it has no spread (a constant
   // sample), use all values together; if no value differs from another, draw
   // one bin centred on that value.
-  const reference = baseValues ?? series.find((s) => s.values.length)?.values;
+  const reference = baseValues ?? cleaned.find((v) => v.length);
+  const allWidth = max > min ? (max - min) / Math.sqrt(totalFinite) : null;
   const width: number =
     (binWidth && binWidth > 0 ? binWidth : undefined) ??
     squareRootBinWidth(reference) ??
-    squareRootBinWidth(all) ??
+    allWidth ??
     1;
   if (!(max > min)) min -= width / 2;
   const binCount = Math.max(1, Math.ceil((max - min) / width - 1e-9));
@@ -123,15 +130,15 @@ export function buildHistogramBars({
 
   const bars = series.map((s, index) => {
     const counts = new Array<number>(binCount).fill(0);
-    for (const v of s.values) {
-      if (!Number.isFinite(v)) continue;
+    const finite = cleaned[index];
+    for (const v of finite) {
       const bin = Math.min(binCount - 1, Math.max(0, Math.floor((v - min) / width)));
       counts[bin]++;
     }
-    const total = counts.reduce((a, b) => a + b, 0);
+    const total = finite.length;
     return {
       id: s.id,
-      label: distributionLegendLabel(s, unit),
+      label: distributionLegendLabel(s, unit, total > 0),
       color: colourFor(s, index),
       opacity: seriesOpacity(index),
       // A thin white edge, as on the Velo bars, keeps overlapping series apart.

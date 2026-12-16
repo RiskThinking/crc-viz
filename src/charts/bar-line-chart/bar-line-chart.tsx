@@ -125,16 +125,16 @@ export type BarSeries = {
   borderColor?: string;
   /** Outline width in px. Default 0. A thin white outline separates overlapping bars. */
   borderWidth?: number;
-  /** One value per category, in category order. `null` leaves a gap. */
-  values: (number | null)[];
+  /** One value per category, in category order. A missing value (null, undefined, NaN) leaves a gap. */
+  values: (number | null | undefined)[];
 };
 
 export type LineSeries = {
   id: string;
   label: string;
   color?: string;
-  /** One value per category, in category order. `null` leaves a gap. */
-  values: (number | null)[];
+  /** One value per category, in category order. A missing value (null, undefined, NaN) leaves a gap. */
+  values: (number | null | undefined)[];
   /** Draw the line dashed. */
   dashed?: boolean;
   /**
@@ -427,7 +427,7 @@ export function BarLineChart({
       return {
         type: "bar" as const,
         label: s.label,
-        data: s.values,
+        data: s.values.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null)),
         backgroundColor: colour,
         borderColor: s.borderColor ?? colour,
         borderWidth: s.borderWidth ?? 0,
@@ -444,7 +444,7 @@ export function BarLineChart({
       return {
         type: "line" as const,
         label: s.label,
-        data: s.values,
+        data: s.values.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null)),
         indexAxis: horizontal ? ("y" as const) : ("x" as const),
         // A stepped line is drawn by `stepOutlinePlugin`; the dataset still
         // supplies the legend entry, tooltip row and hover.

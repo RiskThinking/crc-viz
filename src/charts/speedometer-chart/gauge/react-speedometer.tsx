@@ -44,21 +44,28 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
   private gaugeDiv: HTMLDivElement | null = null;
   private config!: GaugeConfig;
   private refs_: GaugeRefs | null = null;
+  // When the needles last started moving, to tell a resize that cuts an animation short from one
+  // that comes after it.
+  private animatedAt = Number.NEGATIVE_INFINITY;
 
   componentDidMount() {
     this.renderGauge();
   }
 
   componentDidUpdate(prevProps: GaugeProps) {
-    if (
-      this.props.forceRender ||
-      drawingChanged(prevProps, this.props) ||
-      // A needle is only drawn for a valid value, so one that appears or goes
-      // away (e.g. "No Data" to a score) needs a redraw, not just a move.
+    // A needle is only drawn for a valid value, so one that appears or goes
+    // away (e.g. "No Data" to a score) needs a redraw, not just a move.
+    const needleAppearsOrGoes =
       isValidNumber(this.props.value) !== isValidNumber(prevProps.value) ||
-      isValidNumber(this.props.value2) !== isValidNumber(prevProps.value2)
-    ) {
-      this.renderGauge();
+      isValidNumber(this.props.value2) !== isValidNumber(prevProps.value2);
+    if (this.props.forceRender || drawingChanged(prevProps, this.props) || needleAppearsOrGoes) {
+      // A redraw that only follows a resize or restyle keeps the needles where they were instead
+      // of sweeping them up from zero again, which during a window drag would pin them at zero.
+      // Not while a sweep is still running (e.g. the resize that fitHeight does just after the
+      // first draw): snapping then would cut it short, so that redraw sweeps again as before.
+      const valuesSame = this.props.value === prevProps.value && this.props.value2 === prevProps.value2;
+      const sweepDone = performance.now() - this.animatedAt >= (this.props.needleTransitionDuration ?? 500);
+      this.renderGauge(this.refs_ !== null && valuesSame && !needleAppearsOrGoes && sweepDone);
     } else {
       this.updateReadings();
     }
@@ -81,9 +88,10 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
     );
   }
 
-  private renderGauge() {
+  private renderGauge(snap = false) {
     const parent = this.gaugeDiv?.parentElement;
     if (!this.gaugeDiv || !parent) return;
+    if (!snap) this.animatedAt = performance.now();
 
     this.config = getConfig({
       props: this.props,
@@ -100,7 +108,9 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
       value: this.props.value,
       value2: this.props.value2,
       onNeedleHover: (hover) => this.props.onNeedleHover?.(hover),
-      setNeedleFocus: (needleFocus) => this.setState({ needleFocus }),
+      setNeedleFocus: (needleFocus) => {
+        if (this.state.needleFocus !== needleFocus) this.setState({ needleFocus });
+      },
     });
 
     update({
@@ -110,11 +120,13 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
       config: this.config,
       useDualSpeedometer: Boolean(this.props.useDualSpeedometer),
       isNeedleFocused: false,
+      snap,
     });
   }
 
   private updateReadings() {
     if (!this.refs_) return;
+    this.animatedAt = performance.now();
     // A focus change (hover, from the needle or from the title) only restyles the needles.
     const isNeedleFocused =
       this.config.needleFocus !== (this.props.needleFocus ?? null) || Boolean(this.state.needleFocus);

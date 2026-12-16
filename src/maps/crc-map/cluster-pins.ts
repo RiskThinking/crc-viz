@@ -50,6 +50,10 @@ export const pinStops = PIN_COUNT_STOPS.map((count) => ({
 const labelValue = (label: string) =>
   /k$/i.test(label) ? parseFloat(label) * 1000 : parseFloat(label) || 1;
 
+let pinCanvas: HTMLCanvasElement | null = null;
+let pinCtx: CanvasRenderingContext2D | null = null;
+let pinPath: Path2D | null = null;
+
 /**
  * The pin and its count are one image, as in Visual Eyes, so an overlapping
  * pin hides the label of the one beneath it.
@@ -59,25 +63,30 @@ const labelValue = (label: string) =>
  * the image has to be added before then.
  */
 function drawPin(colour: string, label: string): ImageData | null {
-  const canvas = document.createElement("canvas");
-  canvas.width = PIN_W * 2;
-  canvas.height = PIN_H * 2;
-  const ctx = canvas.getContext("2d");
+  if (!pinCanvas) {
+    pinCanvas = document.createElement("canvas");
+    pinCanvas.width = PIN_W * 2;
+    pinCanvas.height = PIN_H * 2;
+    pinCtx = pinCanvas.getContext("2d");
+  }
+  const ctx = pinCtx;
   if (!ctx) return null;
+  if (!pinPath) pinPath = new Path2D(PIN_PATH);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, pinCanvas.width, pinCanvas.height);
   // The artwork is 142x127: centre it vertically in the 142x128 image.
-  ctx.translate(0, (canvas.height - 127) / 2);
-  const path = new Path2D(PIN_PATH);
+  ctx.translate(0, (pinCanvas.height - 127) / 2);
   ctx.fillStyle = colour;
-  ctx.fill(path);
+  ctx.fill(pinPath);
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 3;
-  ctx.stroke(path);
+  ctx.stroke(pinPath);
   const size = tierFont(labelValue(label));
   ctx.font = `500 ${size}px 'Noto Sans', sans-serif`;
   ctx.textAlign = "center";
   ctx.fillStyle = pinLabelColour(colour);
-  ctx.fillText(label, canvas.width / 2, LABEL_Y + 0.36 * size);
-  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+  ctx.fillText(label, pinCanvas.width / 2, LABEL_Y + 0.36 * size);
+  return ctx.getImageData(0, 0, pinCanvas.width, pinCanvas.height);
 }
 
 /** Draw and add one pin image (`pin|<colour>|<label>`) unless the map already has it. */

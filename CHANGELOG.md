@@ -4,6 +4,60 @@ All notable changes to `@climateriskcommons/crc-viz` are listed here, newest fir
 
 Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/RiskThinking/crc-viz/releases) page.
 
+## [Unreleased]
+
+### Breaking changes
+
+- `h3ToPolygon`, `h3ToHex` and `toFeatureCollection` are no longer exported from `@climateriskcommons/crc-viz/maps`. `CRCMap` still does the same work with them internally, but they are not part of its public API, and they have no replacement. `CRCMap` places records by their H3 index or lat/lon fields itself. It now loads the large `h3-js` library (about 66 KB gzipped) on demand, only for data that has H3 indices and no geometry, so an app that plots no H3 data never downloads it.
+
+### Added
+
+- `finiteValues`, exported: the finite numbers of a `values` array, with `null`, `undefined`, `NaN` and `Infinity` dropped.
+- `CurveInputPoint`, exported: a `CurveChart` point as `points` accepts it, with an `x` or `y` that may be `null`, `undefined` or `NaN`.
+- `DonutChart` `noDataLabel` prop: the centre text when no slice has a value. Default "No data".
+- Stories: "Null, undefined and NaN values" for `DensityAreaChart`, `HistogramChart`, `RidgelineChart`, `BarLineChart` and `DonutChart`, "Null, undefined and NaN coordinates" for `CurveChart`, and `NoData` for `DonutChart`.
+
+### Changed
+
+- `DistributionSeries.values`, `BarLineChart` series `values` and `DonutSlice.value` also accept `undefined` and `NaN` (and `null` where it was not allowed). A `CurveChart` series' `points` take `CurveInputPoint`.
+- `DonutChart` `onSliceClick` receives `DonutSlice & { value: number }`: a slice without a value is never drawn, so it never reaches the callback.
+- `densityCurve` pools samples above 2,000 values into 4,000 fine bins before estimating, so its cost no longer grows with the sample size. Curves of such samples differ from the exact ones by far less than a pixel; samples of 2,000 or fewer are unchanged.
+- The base map previews in the Settings panel are WebP images (about 10 KB in all) instead of PNGs (about 95 KB), at the same 240 × 110 pixels and with no visible difference. They are inlined into `maps.js` as base64, so the file drops by 113 KB raw and 85 KB gzipped.
+- A `DonutChart` with no real value left is a grey ring with "No data" in the centre; it used to be empty.
+- `CRCMap` loads the `h3-js` library on demand, only when the data has H3 indices and no geometry, instead of importing it up front. Data without H3 indices never loads it. The first H3 data shown in a page waits briefly for the library to load, and a failed load shows the map's existing "Could not read archive" message.
+- Internal: the base map tile and panel styles, and the speedometer's size-step list, are defined once and shared instead of copied between files.
+
+### Bundle size
+
+Sizes of the library build (`dist`, before a consuming app minifies it). All dependencies are external, so these are this package's own code.
+
+| File | Before | After |
+|---|---|---|
+| `maps.js` | 284 KB (139 KB gzipped) | 172 KB (53 KB gzipped) |
+| `charts.js` | 103 KB (29 KB gzipped) | 105 KB (30 KB gzipped) |
+
+- `maps.js` shrinks by 112 KB raw and 85 KB gzipped. The base map previews in the Settings panel were three PNGs inlined as base64, 127 KB of the file; they are now WebP images of the same size (see Changed).
+- The `h3-js` library is external, so it is not in these figures, but it is in the size of an app that uses the map. `maps.js` used to import it up front; it now imports it on demand (see Breaking changes), which takes about 66 KB gzipped off the app's main bundle when no H3 data is plotted.
+- `charts.js` grows by about 2.5 KB raw and 0.7 KB gzipped: the handling of missing values in the distribution, donut, curve and bar-line charts, the no-data ring on `DonutChart`, and the sliding-window density estimate.
+
+### Fixed
+
+- `DensityAreaChart`, `HistogramChart` and `RidgelineChart` ignore `null`, `undefined` and `NaN` values instead of reading them as zero. The curves and bins match those of the real values alone, and a series with none left shows "Label: No data".
+- `densityCurve` no longer overflows the call stack on samples of about 100,000 values or more.
+- `DonutChart`: one slice with a `null`, `undefined` or `NaN` value no longer blanks the whole ring; the slice is left out.
+- `CurveChart` skips points with a missing coordinate, and the line joins its neighbours. A series left with no points shows "No data".
+- `BarLineChart` leaves a gap for `undefined` and `NaN` values, as it does for `null`.
+- `SpeedometerChart` no longer sends the needles back to zero and sweeps them up again each time the chart is resized, which pinned them at zero during a window drag. A first draw, or a value that changes, still animates.
+- `CRCMap`: moving the pointer over features no longer rebuilds the map's sources and layers on every mouse move. The clustered GeoJSON copies are built once, so `react-map-gl` no longer compares them on each move, which made hover cost grow with the number of features. The legend extent compares layer by layer instead of with `JSON.stringify`.
+- `CRCMap` picks the legend ramp length with media queries, which report only when the window crosses 1280px or 1536px, instead of a `resize` listener that runs on every frame. The thresholds are unchanged, and the window width is used where `matchMedia` is missing.
+- `CRCMap`: keep the per-layer clustered GeoJSON memoized independently of `range`, so panning and zooming do not refilter every point or hand the map new data to compare; abort in-flight JSON fetches on source change or unmount; deduplicate concurrent VELO basemap style fetches; reuse a single canvas and `Path2D` when drawing cluster pins; and precompute `hazardFor` lookup tables once at module load.
+- `MapTooltip`: skip redundant dimension state updates in `useDimensions` when tooltip size has not changed (avoiding a double synchronous render on every mouse move), and guard `window.matchMedia` for environments without it.
+- `MapLegend` and `ConfigControl`: guard `document` access in `MapLegend` text measurement for SSR, divide label positions by `intervalCount` instead of `legendInterval` (preventing `NaN` when `0`), and use index-qualified keys on colour swatches.
+- `archiveToLayers`: clamp `centerLat` to Web Mercator bounds in `lonLatToTile` so polar centre coordinates do not produce `NaN` tile indices.
+- `densityCurve`: evaluate the Gaussian kernel over a sliding `±6σ` window on sorted centres/bins (eliminating O(samples × bins) full scans), reuse the sorted array, track the peak in-loop, and return `[]` for all-negative samples instead of `NaN`.
+- `RidgelineChart`, `DensityAreaChart` and `HistogramChart`: filter finite values once per series instead of multiple passes; compute `RidgelineChart`'s x-domain from curve endpoints without `Math.min(...xs)` stack-overflow risk, memoize truncated row labels instead of re-measuring on every hover, and guard `document`/`window` access for SSR.
+- `SpeedometerChart`: avoid scheduling a `setState` on every `mousemove` when the hovered needle is already focused.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added
