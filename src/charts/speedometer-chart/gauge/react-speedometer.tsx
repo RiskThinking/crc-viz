@@ -44,6 +44,9 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
   private gaugeDiv: HTMLDivElement | null = null;
   private config!: GaugeConfig;
   private refs_: GaugeRefs | null = null;
+  // When the needles last started moving, to tell a resize that cuts an animation short from one
+  // that comes after it.
+  private animatedAt = Number.NEGATIVE_INFINITY;
 
   componentDidMount() {
     this.renderGauge();
@@ -58,8 +61,11 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
     if (this.props.forceRender || drawingChanged(prevProps, this.props) || needleAppearsOrGoes) {
       // A redraw that only follows a resize or restyle keeps the needles where they were instead
       // of sweeping them up from zero again, which during a window drag would pin them at zero.
+      // Not while a sweep is still running (e.g. the resize that fitHeight does just after the
+      // first draw): snapping then would cut it short, so that redraw sweeps again as before.
       const valuesSame = this.props.value === prevProps.value && this.props.value2 === prevProps.value2;
-      this.renderGauge(this.refs_ !== null && valuesSame && !needleAppearsOrGoes);
+      const sweepDone = performance.now() - this.animatedAt >= (this.props.needleTransitionDuration ?? 500);
+      this.renderGauge(this.refs_ !== null && valuesSame && !needleAppearsOrGoes && sweepDone);
     } else {
       this.updateReadings();
     }
@@ -85,6 +91,7 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
   private renderGauge(snap = false) {
     const parent = this.gaugeDiv?.parentElement;
     if (!this.gaugeDiv || !parent) return;
+    if (!snap) this.animatedAt = performance.now();
 
     this.config = getConfig({
       props: this.props,
@@ -119,6 +126,7 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
 
   private updateReadings() {
     if (!this.refs_) return;
+    this.animatedAt = performance.now();
     // A focus change (hover, from the needle or from the title) only restyles the needles.
     const isNeedleFocused =
       this.config.needleFocus !== (this.props.needleFocus ?? null) || Boolean(this.state.needleFocus);
