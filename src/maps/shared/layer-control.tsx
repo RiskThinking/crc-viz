@@ -5,7 +5,7 @@ import {
   type BaseMapUiStyle,
   getBaseMapUiStyle,
 } from "./base-map";
-import { mapOverlayPanelClass } from "./overlay";
+import { baseMapTileClass, mapPanelClass } from "./overlay";
 import RadioCheckboxGroup, {
   type RadioCheckboxItem,
 } from "./small-radio-checkbox-group";
@@ -25,23 +25,6 @@ type LayerControlProps = {
   onBaseMapChange: (style: BaseMapStyle) => void;
   /** Base map choices with preview thumbnails. */
   baseMapOptions: readonly BaseMapOption[];
-};
-
-const layerPanelClass = (uiStyle: BaseMapUiStyle) =>
-  `${mapOverlayPanelClass(uiStyle)} ${
-    uiStyle === "dark" ? "border-white text-white" : "border-black text-black"
-  }`;
-
-const baseMapTileClass = (isSelected: boolean, uiStyle: BaseMapUiStyle) => {
-  if (uiStyle === "dark") {
-    return isSelected
-      ? "bg-indicators-active-3 text-white ring-2 ring-indicators-active-dark hover:bg-indicator-active-4 hover:text-white"
-      : "text-white hover:bg-indicator-active-4 hover:text-white";
-  }
-
-  return isSelected
-    ? "bg-highlight text-black hover:bg-indicators-active-3 hover:text-white"
-    : "text-black hover:bg-indicators-active-3 hover:text-white";
 };
 
 /** Matches base map option labels — gray when unchecked, theme contrast when checked. */
@@ -85,7 +68,7 @@ const LayerControl = ({
           rounded-md border-2 text-left font-inherit
           transition-[border-color] duration-200 ease-out appearance-none
           ${uiStyle === "dark" ? "data-[open]:border-indicators-active-dark" : "data-[open]:border-indicators-active-3"}
-          ${layerPanelClass(uiStyle)}
+          ${mapPanelClass(uiStyle)}
         `}
       >
         <span className="flex size-full flex-col items-center justify-center box-border p-1.5">
@@ -108,7 +91,7 @@ const LayerControl = ({
           z-map-overlay-menu [--anchor-gap:4px] w-fit max-h-[min(360px,calc(100vh-5rem))] overflow-y-auto custom-scroll-bar__thin
           rounded-md border p-3 shadow-none transition duration-200 ease-out
           data-[closed]:-translate-y-1 data-[closed]:opacity-0
-          ${layerPanelClass(uiStyle)}
+          ${mapPanelClass(uiStyle)}
         `}
       >
         <section>

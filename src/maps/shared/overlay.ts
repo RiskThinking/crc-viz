@@ -98,3 +98,19 @@ export function mapOverlayTooltipProps(
     opacity: 0.9,
   };
 }
+
+/** An overlay panel with its border and text colour for the theme: the card the controls sit in. */
+export const mapPanelClass = (uiStyle: BaseMapUiStyle, placement?: MapOverlayPlacement) =>
+  `${mapOverlayPanelClass(uiStyle, { placement })} ${
+    uiStyle === "dark" ? "border-white text-white" : "border-black text-black"
+  }`;
+
+/** A base map tile in the selector: highlighted when selected, themed hover. */
+export const baseMapTileClass = (isSelected: boolean, uiStyle: BaseMapUiStyle) =>
+  uiStyle === "dark"
+    ? isSelected
+      ? "bg-indicators-active-3 text-white ring-2 ring-indicators-active-dark hover:bg-indicator-active-4 hover:text-white"
+      : "text-white hover:bg-indicator-active-4 hover:text-white"
+    : isSelected
+      ? "bg-highlight text-black hover:bg-indicators-active-3 hover:text-white"
+      : "text-black hover:bg-indicators-active-3 hover:text-white";

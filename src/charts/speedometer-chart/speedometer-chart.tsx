@@ -5,7 +5,7 @@ import type { NeedleHover } from "./gauge/config";
 import { Gauge } from "./gauge/gauge";
 import { CLIMATE_RISK_COLOURS, NEEDLE_FOCUS, type NeedleFocus } from "./gauge/constants";
 import { EntityInfo, MiddleContent, PANEL_SIZE, type TitleHover, infoPadding, panelScale, textScale } from "./speedometer-info";
-import { type Breakpoint, BreakpointContext, breakpointForWidth, isAtLeastFor } from "./use-breakpoint";
+import { type Breakpoint, BreakpointContext, breakpointForWidth, isAtLeastFor, ORDER } from "./use-breakpoint";
 
 export type SpeedometerTooltip = {
   /** Heading. Default: the entity's `description`, else its `label`. */
@@ -94,7 +94,6 @@ export type SpeedometerChartProps = {
 // A stable function, so the default does not look like a changed prop and redraw the gauge.
 // The smallest the gauge gets when fitting a short container: the supported minimum, 300px (a 320px phone with 10px of padding each side).
 const MIN_FIT_WIDTH = 300;
-const ORDER: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
 // The text row's height by size step, for the default row (pill, name, score and middle text).
 // Only three sizes exist: xs, sm, and md and up.
 const INFO_HEIGHT = { xs: 79, sm: 106, md: 112 } as const;
