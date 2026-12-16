@@ -191,7 +191,7 @@ import { CurveChart } from "@climateriskcommons/crc-viz/charts";
 | Field | Type | Description |
 |---|---|---|
 | `id`, `label` | `string` | Series key and legend label. |
-| `points` | `{ x: number; y: number }[]` | The line's points. |
+| `points` | `{ x: number; y: number }[]` | The line's points. A point whose `x` or `y` is `null`, `undefined` or `NaN` is skipped, and the line joins its neighbours. An empty series shows "Label: No data". |
 | `color` | `string` | Line colour. Overrides `colorScheme`. |
 | `dashed` | `boolean` | Draw the line dashed. |
 
@@ -219,7 +219,7 @@ import { BarLineChart } from "@climateriskcommons/crc-viz/charts";
 | Prop | Type | Description |
 |---|---|---|
 | `categories` | `string[]` | Category labels, shared by every series (required). |
-| `bars` | `BarSeries[]` | Bar series (required): `{ id, label, values, color?, opacity? }`. `values` has one entry per category; `null` leaves a gap. `color` is one colour or an array with one colour per category; `opacity` (0 to 1) makes the bars translucent; `borderColor` and `borderWidth` (px, default 0) outline each bar. |
+| `bars` | `BarSeries[]` | Bar series (required): `{ id, label, values, color?, opacity? }`. `values` has one entry per category; `null`, `undefined` or `NaN` leaves a gap. `color` is one colour or an array with one colour per category; `opacity` (0 to 1) makes the bars translucent; `borderColor` and `borderWidth` (px, default 0) outline each bar. |
 | `lines` | `LineSeries[]` | Lines drawn over the bars: `{ id, label, values, color?, dashed?, stepped?, fill? }`. `stepped` draws a step outline on the bar edges (a histogram outline, e.g. a benchmark); `fill` tints the area under the line. |
 | `orientation` | `"vertical" \| "horizontal"` | Categories on the x axis (default) or the y axis. |
 | `stacked` | `boolean` | Stack the bar series within each category instead of placing them side by side. Lines are never stacked. Default `false`. |
@@ -263,7 +263,7 @@ const series = [
 | Field | Type | Description |
 |---|---|---|
 | `id`, `label` | `string` | Series key and name. |
-| `values` | `number[]` | Raw sample values. An empty array shows the series as "Label: No data". |
+| `values` | `(number \| null \| undefined)[]` | Raw sample values. `null`, `undefined` and `NaN` are ignored, not read as zero. A series with no real values shows as "Label: No data". |
 | `percentile` | `number` | Marked with a vertical line, and shown in the legend entry as "Label: 12 unit". Series sharing a value share a line. |
 | `color` | `string` | Series colour. Defaults to the categorical palette. |
 
@@ -306,7 +306,7 @@ Overlaid histograms built on `BarLineChart`: raw values are binned with a shared
 | `edgePadding` | `number` | Space before the first and after the last bin, in bin widths. Default `0.25`; `0` for flush bars. |
 | `baselineGap` | `number` | Gap in px between the bars and the x axis. Default `3`; `0` for flush bars. |
 
-`buildHistogramBars` and `squareRootBinWidth` are exported for building the same bins on a plain `BarLineChart`.
+`buildHistogramBars` and `squareRootBinWidth` are exported for building the same bins on a plain `BarLineChart`. `finiteValues` is exported too: it returns the finite numbers of a `values` array, dropping `null`, `undefined`, `NaN` and `Infinity`, as the distribution charts do.
 
 #### RidgelineChart
 
@@ -341,7 +341,8 @@ Slices under `minSharePercent` of the total (default 2%) are too thin to see or 
 
 | Prop | Type | Description |
 |---|---|---|
-| `slices` | `DonutSlice[]` | The slices (required): `{ id, label, value, color? }`. Without a `color`, slices take the default categorical palette in order. |
+| `slices` | `DonutSlice[]` | The slices (required): `{ id, label, value, color? }`. Without a `color`, slices take the default categorical palette in order. A `value` that is `null`, `undefined` or `NaN` leaves the slice out; with no real value left the ring is grey and the centre reads `noDataLabel`. |
+| `noDataLabel` | `string` | Centre text when no slice has a value. Default `No data`. |
 | `title` | `string` | Name shown in the centre. Optional. Long names wrap and are cut off with "…" after two lines. |
 | `titleValue` | `string` | Figure under the title, e.g. a score. Optional: leave it out when there is nothing to show, and the centre shows just the name (without the trailing colon on hover). With neither `title` nor `titleValue`, the centre is empty until you hover, and the hovered view drops the dashed rule and entity block. |
 | `label` | `string` | Optional pill above the title, e.g. `"FOCUS:"` or `"BENCHMARK:"`. |
@@ -356,7 +357,7 @@ Slices under `minSharePercent` of the total (default 2%) are too thin to see or 
 | `sliceGap` | `number` | White gap between slices, in px. Default `2`. |
 | `legendGap` | `number` | Space between the ring and the legend, in px. Default `24`. |
 | `animate`, `animationDuration` | `boolean`, `number` | `animate` sweeps the ring in on first render (hovering never replays it). The short hover fade is separate from this and not affected by `animationDuration`. Both are skipped for reduced motion. Default `false`. `animationDuration` is in ms, default `800`. |
-| `onSliceClick` | `(slice: DonutSlice) => void` | Called when a slice or its legend entry is clicked. |
+| `onSliceClick` | `(slice: DonutSlice & { value: number }) => void` | Called when a slice or its legend entry is clicked. Slices without a value are not drawn, so `value` is always a number here. |
 
 ### SpeedometerChart
 

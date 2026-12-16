@@ -3,6 +3,7 @@ import {
   DEFAULT_CURVE_COLORS,
   type DistributionSeries,
   distributionLegendLabel,
+  finiteValues,
   distributionReferenceLines,
   seriesOpacity,
 } from "../shared";
@@ -85,7 +86,7 @@ export function buildHistogramBars({
     maxCategoryTicks: 12,
   };
 
-  const all = series.flatMap((s) => s.values).filter(Number.isFinite);
+  const all = series.flatMap((s) => finiteValues(s.values));
   if (all.length === 0) {
     // Nothing to bin; the legend still lists every series as "No data".
     return {
@@ -110,7 +111,7 @@ export function buildHistogramBars({
   // The reference series sets the width. If it has no spread (a constant
   // sample), use all values together; if no value differs from another, draw
   // one bin centred on that value.
-  const reference = baseValues ?? series.find((s) => s.values.length)?.values;
+  const reference = baseValues ?? series.map((s) => finiteValues(s.values)).find((v) => v.length);
   const width: number =
     (binWidth && binWidth > 0 ? binWidth : undefined) ??
     squareRootBinWidth(reference) ??
@@ -123,8 +124,7 @@ export function buildHistogramBars({
 
   const bars = series.map((s, index) => {
     const counts = new Array<number>(binCount).fill(0);
-    for (const v of s.values) {
-      if (!Number.isFinite(v)) continue;
+    for (const v of finiteValues(s.values)) {
       const bin = Math.min(binCount - 1, Math.max(0, Math.floor((v - min) / width)));
       counts[bin]++;
     }

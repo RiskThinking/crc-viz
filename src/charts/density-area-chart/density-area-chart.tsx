@@ -26,6 +26,7 @@ import {
   TICK_STYLE,
   distributionLegendLabel,
   distributionReferenceLines,
+  finiteValues,
   legendGapPlugin,
   referenceLinesPlugin,
   textFont,
@@ -171,7 +172,7 @@ export function DensityAreaChart({
           pointRadius: 0,
           pointHoverRadius: 0,
           tension: 0,
-          hidden: s.values.length === 0,
+          hidden: finiteValues(s.values).length === 0,
           // Read by the legend, whose swatch cannot use the gradient.
           legendColour: colour,
         };

@@ -18,8 +18,11 @@ export type DonutSlice = {
   id: string;
   /** Legend and centre-text name. */
   label: string;
-  /** The slice's value, in the chart's unit (a percentage by default). Slices are sized by their share of the total. */
-  value: number;
+  /**
+   * The slice's value, in the chart's unit (a percentage by default). Slices are sized by their share of the total.
+   * A missing value (null, undefined, NaN) leaves the slice out; when no slice has a value the ring shows `noDataLabel`.
+   */
+  value: number | null | undefined;
   /** Slice colour. Default: the default categorical palette, in order. */
   color?: string;
 };
@@ -55,6 +58,8 @@ export type DonutChartProps = {
   titleValue?: string;
   /** Optional pill above the title, e.g. "Focus:" or "Benchmark:". */
   label?: string;
+  /** Centre text when no slice has a value, in place of `titleValue`. Default "No data". */
+  noDataLabel?: string;
   /** Line shown above the hovered slice's name. Default "Attribution from". */
   hoverCaption?: string;
   /**
@@ -97,7 +102,7 @@ export type DonutChartProps = {
   /** Length of the intro animation in ms. Default 800. */
   animationDuration?: number;
   /** Called when a slice or its legend entry is clicked. */
-  onSliceClick?: (slice: DonutSlice) => void;
+  onSliceClick?: (slice: DonutSlice & { value: number }) => void;
 };
 
 export const DEFAULT_DONUT_MIN_SHARE_PERCENT = 2;
@@ -145,11 +150,14 @@ const ellipsis: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
+const NO_DATA_RING = "#e5e7eb";
+
 export function DonutChart({
   slices,
   title,
   titleValue,
   label,
+  noDataLabel = "No data",
   hoverCaption = "Attribution from",
   minSharePercent = DEFAULT_DONUT_MIN_SHARE_PERCENT,
   othersLabel = "Others",
@@ -177,10 +185,18 @@ export function DonutChart({
   }, []);
 
   const visible = useMemo(() => {
-    const coloured = slices.map((slice, i) => ({
-      ...slice,
-      color: slice.color ?? DEFAULT_CURVE_COLORS[i % DEFAULT_CURVE_COLORS.length],
-    }));
+    // Missing values are left out; colours still follow the slice's place in the input.
+    const coloured = slices.flatMap((slice, i) =>
+      typeof slice.value === "number" && Number.isFinite(slice.value)
+        ? [
+            {
+              ...slice,
+              value: slice.value,
+              color: slice.color ?? DEFAULT_CURVE_COLORS[i % DEFAULT_CURVE_COLORS.length],
+            },
+          ]
+        : [],
+    );
     const total = coloured.reduce((sum, s) => sum + Math.max(0, s.value), 0);
     const keep = (s: { value: number }) =>
       total > 0 && (Math.max(0, s.value) / total) * 100 >= minSharePercent;
@@ -201,6 +217,8 @@ export function DonutChart({
       : kept;
   }, [slices, minSharePercent, othersLabel]);
 
+  // Nothing to draw: a plain grey ring and a "No data" centre.
+  const noData = visible.length === 0;
   const hovered = visible.find((s) => s.id === hoveredId) ?? null;
   // Everything keys off the slice that is actually on screen, so a hovered id that
   // has since gone (slices changed, or it merged into "Others") dims nothing.
@@ -212,6 +230,20 @@ export function DonutChart({
   const data = useMemo(() => {
     const dim = (s: { id: string; color: string }) =>
       activeId && activeId !== s.id ? withOpacity(s.color, 0.3) : s.color;
+    if (noData) {
+      return {
+        labels: [],
+        datasets: [
+          {
+            data: [1],
+            backgroundColor: [NO_DATA_RING],
+            borderWidth: 0,
+            hoverBackgroundColor: [NO_DATA_RING],
+            hoverOffset: 0,
+          },
+        ],
+      };
+    }
     return {
       labels: visible.map((s) => s.label),
       datasets: [
@@ -229,7 +261,7 @@ export function DonutChart({
         },
       ],
     };
-  }, [visible, activeId, sliceGap, cornerRadius]);
+  }, [visible, noData, activeId, sliceGap, cornerRadius]);
 
   const options = useMemo<ChartOptions<"doughnut">>(() => {
     const hoverFadeDuration = () => (prefersReducedMotion() ? 0 : 150);
@@ -446,7 +478,18 @@ export function DonutChart({
                     {title}
                   </div>
                 ) : null}
-                {titleValue ? (
+                {noData ? (
+                  <div
+                    style={{
+                      fontSize: size("title", 14, 3.6),
+                      fontWeight: 600,
+                      color: "#595a5a",
+                      marginTop: 4,
+                    }}
+                  >
+                    {noDataLabel}
+                  </div>
+                ) : titleValue ? (
                   <div
                     style={{
                       fontSize: size("titleValue", 44, 11),

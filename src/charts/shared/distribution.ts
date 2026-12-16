@@ -4,19 +4,24 @@ import type { ReferenceLine } from "./reference-lines";
 export type DistributionSeries = {
   id: string;
   label: string;
-  /** Raw sample values. An empty array shows the series as "No data". */
-  values: number[];
+  /** Raw sample values. Missing ones (null, undefined, NaN) are ignored; a series with none left shows as "No data". */
+  values: (number | null | undefined)[];
   /** Marked with a vertical line, and shown in the legend entry. */
   percentile?: number;
   color?: string;
 };
+
+/** The finite numbers of `values`; null, undefined, NaN and Infinity are dropped, never read as zero. */
+export function finiteValues(values: readonly (number | null | undefined)[] | undefined): number[] {
+  return values ? values.filter((v): v is number => typeof v === "number" && Number.isFinite(v)) : [];
+}
 
 // Same opacity ladder as the Velo charts: each later series is more see-through.
 export const seriesOpacity = (index: number) => Math.max(0.9 - index * 0.2, 0.1);
 
 /** Legend text: "Label: 12 unit", or "Label: No data" without values. */
 export function distributionLegendLabel(series: DistributionSeries, unit?: string): string {
-  if (!series.values.length) return `${series.label}: No data`;
+  if (!finiteValues(series.values).length) return `${series.label}: No data`;
   if (series.percentile === undefined) return series.label;
   return `${series.label}: ${series.percentile}${unit ? ` ${unit}` : ""}`;
 }

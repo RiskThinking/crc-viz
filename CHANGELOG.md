@@ -4,6 +4,30 @@ All notable changes to `@climateriskcommons/crc-viz` are listed here, newest fir
 
 Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/RiskThinking/crc-viz/releases) page.
 
+## [Unreleased]
+
+### Added
+
+- `finiteValues`, exported: the finite numbers of a `values` array, with `null`, `undefined`, `NaN` and `Infinity` dropped.
+- `CurveInputPoint`, exported: a `CurveChart` point as `points` accepts it, with an `x` or `y` that may be `null`, `undefined` or `NaN`.
+- `DonutChart` `noDataLabel` prop: the centre text when no slice has a value. Default "No data".
+- Stories: "Null, undefined and NaN values" for `DensityAreaChart`, `HistogramChart`, `RidgelineChart`, `BarLineChart` and `DonutChart`, "Null, undefined and NaN coordinates" for `CurveChart`, and `NoData` for `DonutChart`.
+
+### Changed
+
+- `DistributionSeries.values`, `BarLineChart` series `values` and `DonutSlice.value` also accept `undefined` and `NaN` (and `null` where it was not allowed). A `CurveChart` series' `points` take `CurveInputPoint`.
+- `DonutChart` `onSliceClick` receives `DonutSlice & { value: number }`: a slice without a value is never drawn, so it never reaches the callback.
+- `densityCurve` pools samples above 2,000 values into 4,000 fine bins before estimating, so its cost no longer grows with the sample size. Curves of such samples differ from the exact ones by far less than a pixel; samples of 2,000 or fewer are unchanged.
+- A `DonutChart` with no real value left is a grey ring with "No data" in the centre; it used to be empty.
+
+### Fixed
+
+- `DensityAreaChart`, `HistogramChart` and `RidgelineChart` ignore `null`, `undefined` and `NaN` values instead of reading them as zero. The curves and bins match those of the real values alone, and a series with none left shows "Label: No data".
+- `densityCurve` no longer overflows the call stack on samples of about 100,000 values or more.
+- `DonutChart`: one slice with a `null`, `undefined` or `NaN` value no longer blanks the whole ring; the slice is left out.
+- `CurveChart` skips points with a missing coordinate, and the line joins its neighbours. A series left with no points shows "No data".
+- `BarLineChart` leaves a gap for `undefined` and `NaN` values, as it does for `null`.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added

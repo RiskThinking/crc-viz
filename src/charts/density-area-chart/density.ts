@@ -1,4 +1,10 @@
 // Kernel density estimate, as in the Velo risk distribution chart.
+import { finiteValues } from "../shared/distribution";
+
+// Above this many values the sum over every value for every sample point gets slow, so the values are first
+// pooled into fine bins (far narrower than the bandwidth) and each bin counts as its centre, weighted.
+const EXACT_LIMIT = 2000;
+const POOL_BINS = 4000;
 
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
@@ -42,14 +48,36 @@ export type DensityPoint = { x: number; y: number };
  * non-negative measures). Non-finite values are ignored. Empty when there is
  * nothing to estimate.
  */
-export function densityCurve(rawValues: number[], samples = 1000): DensityPoint[] {
+export function densityCurve(rawValues: readonly (number | null | undefined)[], samples = 1000): DensityPoint[] {
   // One NaN or Infinity would make the range non-finite and drop the whole curve.
-  const values = rawValues.filter(Number.isFinite);
+  const values = finiteValues(rawValues);
   if (values.length === 0) return [];
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  // Loops, not Math.min(...values), which overflows the call stack on very large arrays.
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of values) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
   const bandwidth = silvermanBandwidth(values);
   if (!(max > min) || !(bandwidth > 0)) return [];
+
+  // [centre, weight] pairs the kernel is summed over.
+  let centres = values;
+  let weights: number[] | null = null;
+  if (values.length > EXACT_LIMIT) {
+    const binWidth = (max - min) / POOL_BINS;
+    const counts = new Array<number>(POOL_BINS).fill(0);
+    for (const v of values) counts[Math.min(POOL_BINS - 1, Math.floor((v - min) / binWidth))]++;
+    centres = [];
+    weights = [];
+    counts.forEach((c, i) => {
+      if (c) {
+        centres.push(min + (i + 0.5) * binWidth);
+        weights!.push(c);
+      }
+    });
+  }
 
   const step = (max - min) / samples;
   const points: DensityPoint[] = [];
@@ -57,7 +85,7 @@ export function densityCurve(rawValues: number[], samples = 1000): DensityPoint[
     const x = min + i * step;
     if (x < 0) continue;
     let sum = 0;
-    for (const v of values) sum += gaussianKernel((x - v) / bandwidth);
+    for (let j = 0; j < centres.length; j++) sum += (weights ? weights[j] : 1) * gaussianKernel((x - centres[j]) / bandwidth);
     points.push({ x, y: sum / values.length / bandwidth });
   }
   const peak = Math.max(...points.map((p) => p.y));
