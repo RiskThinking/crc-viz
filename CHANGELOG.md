@@ -18,7 +18,20 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 - `DistributionSeries.values`, `BarLineChart` series `values` and `DonutSlice.value` also accept `undefined` and `NaN` (and `null` where it was not allowed). A `CurveChart` series' `points` take `CurveInputPoint`.
 - `DonutChart` `onSliceClick` receives `DonutSlice & { value: number }`: a slice without a value is never drawn, so it never reaches the callback.
 - `densityCurve` pools samples above 2,000 values into 4,000 fine bins before estimating, so its cost no longer grows with the sample size. Curves of such samples differ from the exact ones by far less than a pixel; samples of 2,000 or fewer are unchanged.
+- The base map previews in the Settings panel are WebP images (about 10 KB in all) instead of PNGs (about 95 KB), at the same 240 × 110 pixels and with no visible difference. They are inlined into `maps.js` as base64, so the file drops by 113 KB raw and 85 KB gzipped.
 - A `DonutChart` with no real value left is a grey ring with "No data" in the centre; it used to be empty.
+
+### Bundle size
+
+Sizes of the library build (`dist`, before a consuming app minifies it). All dependencies are external, so these are this package's own code.
+
+| File | Before | After |
+|---|---|---|
+| `maps.js` | 284 KB (139 KB gzipped) | 171 KB (53 KB gzipped) |
+| `charts.js` | 103 KB (29 KB gzipped) | 104 KB (30 KB gzipped) |
+
+- `maps.js` shrinks by 113 KB raw and 85 KB gzipped. The base map previews in the Settings panel were three PNGs inlined as base64, 127 KB of the file; they are now WebP images of the same size (see Changed).
+- `charts.js` grows by about 1.4 KB raw and 0.3 KB gzipped: the handling of missing values in the distribution, donut, curve and bar-line charts, and the no-data ring on `DonutChart`.
 
 ### Fixed
 

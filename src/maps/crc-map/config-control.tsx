@@ -47,7 +47,7 @@ import type { MapLayer, MapLayerKind } from "./types";
 export type ConfigBaseMap = "default" | "light" | "dark";
 
 const preview = (name: string) =>
-  new URL(`./assets/carto-${name}.png`, import.meta.url).href;
+  new URL(`./assets/carto-${name}.webp`, import.meta.url).href;
 
 const BASE_MAP_OPTIONS: {
   value: ConfigBaseMap;
