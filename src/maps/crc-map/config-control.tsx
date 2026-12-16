@@ -310,9 +310,9 @@ function SchemeRamps({
               }`}
             >
               <span className="flex h-3.5 min-w-0 flex-1 overflow-hidden rounded-sm">
-                {scheme.colors.map((c) => (
+                {scheme.colors.map((c, index) => (
                   <span
-                    key={`${scheme.id}-${c}`}
+                    key={`${scheme.id}-${index}-${c}`}
                     className="h-full min-w-0 flex-1"
                     style={{ backgroundColor: c }}
                   />

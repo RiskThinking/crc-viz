@@ -33,10 +33,13 @@ export function detectFormat(
 }
 
 /** Fetch / read the source as parsed JSON (objects pass straight through). */
-export async function readJson(source: MapDataSource): Promise<unknown> {
+export async function readJson(
+  source: MapDataSource,
+  signal?: AbortSignal,
+): Promise<unknown> {
   if (source instanceof File) return JSON.parse(await source.text());
   if (typeof source === "string") {
-    const res = await fetch(source);
+    const res = await fetch(source, signal ? { signal } : undefined);
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
     return res.json();
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hazardFor } from "./crc-defaults";
 import { toFeatureCollectionLazy } from "./data";
 import { h3PolygonWith, h3ToHex, loadH3 } from "./h3";
 
@@ -35,5 +36,15 @@ describe("h3ToHex", () => {
     expect(h3ToHex(HEX)).toBe(HEX);
     expect(h3ToHex("nope")).toBeNull();
     expect(h3ToHex(0)).toBeNull();
+  });
+});
+
+describe("hazardFor", () => {
+  it("matches exact semantics, exact id, and prefers the longest id pattern", () => {
+    expect(hazardFor("annual count of frost days")?.id).toBe("frost_days");
+    expect(hazardFor(undefined, "fwi")?.id).toBe("fwi");
+    expect(hazardFor(undefined, "dtrmax_2050")?.id).toBe("dtrmax");
+    expect(hazardFor(undefined, "dtr_2050")?.id).toBe("dtr");
+    expect(hazardFor(undefined, "unknown_field")).toBeUndefined();
   });
 });

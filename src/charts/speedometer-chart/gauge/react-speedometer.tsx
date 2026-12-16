@@ -101,7 +101,9 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
       value: this.props.value,
       value2: this.props.value2,
       onNeedleHover: (hover) => this.props.onNeedleHover?.(hover),
-      setNeedleFocus: (needleFocus) => this.setState({ needleFocus }),
+      setNeedleFocus: (needleFocus) => {
+        if (this.state.needleFocus !== needleFocus) this.setState({ needleFocus });
+      },
     });
 
     update({

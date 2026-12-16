@@ -20,8 +20,13 @@ export function finiteValues(values: readonly (number | null | undefined)[] | un
 export const seriesOpacity = (index: number) => Math.max(0.9 - index * 0.2, 0.1);
 
 /** Legend text: "Label: 12 unit", or "Label: No data" without values. */
-export function distributionLegendLabel(series: DistributionSeries, unit?: string): string {
-  if (!finiteValues(series.values).length) return `${series.label}: No data`;
+export function distributionLegendLabel(
+  series: DistributionSeries,
+  unit?: string,
+  hasData?: boolean,
+): string {
+  const empty = hasData === undefined ? !finiteValues(series.values).length : !hasData;
+  if (empty) return `${series.label}: No data`;
   if (series.percentile === undefined) return series.label;
   return `${series.label}: ${series.percentile}${unit ? ` ${unit}` : ""}`;
 }
