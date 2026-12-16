@@ -28,6 +28,8 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 - `CurveChart` skips points with a missing coordinate, and the line joins its neighbours. A series left with no points shows "No data".
 - `BarLineChart` leaves a gap for `undefined` and `NaN` values, as it does for `null`.
 - `SpeedometerChart` no longer sends the needles back to zero and sweeps them up again each time the chart is resized, which pinned them at zero during a window drag. A first draw, or a value that changes, still animates.
+- `CRCMap`: moving the pointer over features no longer rebuilds the map's sources and layers on every mouse move. The clustered GeoJSON copies are built once, so `react-map-gl` no longer compares them on each move, which made hover cost grow with the number of features. The legend extent compares layer by layer instead of with `JSON.stringify`.
+- `CRCMap` picks the legend ramp length with media queries, which report only when the window crosses 1280px or 1536px, instead of a `resize` listener that runs on every frame. The thresholds are unchanged, and the window width is used where `matchMedia` is missing.
 
 ## [0.6.0] - 2026-12-11
 
