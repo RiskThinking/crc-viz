@@ -6,6 +6,10 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `h3ToPolygon`, `h3ToHex` and `toFeatureCollection` are no longer exported from `@climateriskcommons/crc-viz/maps`. `CRCMap` still does the same work with them internally, but they are not part of its public API, and they have no replacement. `CRCMap` places records by their H3 index or lat/lon fields itself. It now loads the large `h3-js` library (about 66 KB gzipped) on demand, only for data that has H3 indices and no geometry, so an app that plots no H3 data never downloads it.
+
 ### Added
 
 - `finiteValues`, exported: the finite numbers of a `values` array, with `null`, `undefined`, `NaN` and `Infinity` dropped.
@@ -20,6 +24,7 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 - `densityCurve` pools samples above 2,000 values into 4,000 fine bins before estimating, so its cost no longer grows with the sample size. Curves of such samples differ from the exact ones by far less than a pixel; samples of 2,000 or fewer are unchanged.
 - The base map previews in the Settings panel are WebP images (about 10 KB in all) instead of PNGs (about 95 KB), at the same 240 × 110 pixels and with no visible difference. They are inlined into `maps.js` as base64, so the file drops by 113 KB raw and 85 KB gzipped.
 - A `DonutChart` with no real value left is a grey ring with "No data" in the centre; it used to be empty.
+- `CRCMap` loads the `h3-js` library on demand, only when the data has H3 indices and no geometry, instead of importing it up front. Data without H3 indices never loads it. The first H3 data shown in a page waits briefly for the library to load, and a failed load shows the map's existing "Could not read archive" message.
 - Internal: the base map tile and panel styles, and the speedometer's size-step list, are defined once and shared instead of copied between files.
 
 ### Bundle size
@@ -32,6 +37,7 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 | `charts.js` | 103 KB (29 KB gzipped) | 104 KB (30 KB gzipped) |
 
 - `maps.js` shrinks by 113 KB raw and 85 KB gzipped. The base map previews in the Settings panel were three PNGs inlined as base64, 127 KB of the file; they are now WebP images of the same size (see Changed).
+- The `h3-js` library is external, so it is not in these figures, but it is in the size of an app that uses the map. `maps.js` used to import it up front; it now imports it on demand (see Breaking changes), which takes about 66 KB gzipped off the app's main bundle when no H3 data is plotted.
 - `charts.js` grows by about 1.4 KB raw and 0.3 KB gzipped: the handling of missing values in the distribution, donut, curve and bar-line charts, and the no-data ring on `DonutChart`.
 
 ### Fixed

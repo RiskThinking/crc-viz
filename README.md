@@ -55,7 +55,7 @@ const state = useCRCMapState("light");
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `source` | `string \| File \| object` | required | The data to plot. A `.pmtiles` archive (https URL, `pmtiles://` URL, `File` or blob URL), a GeoJSON or JSON file (URL or `File`), or an already-parsed GeoJSON object or array of records. JSON records without geometry are placed by an H3 index field (`h3`, `hex_id`, ...) or by `lat` / `lon` fields. |
+| `source` | `string \| File \| object` | required | The data to plot. A `.pmtiles` archive (https URL, `pmtiles://` URL, `File` or blob URL), a GeoJSON or JSON file (URL or `File`), or an already-parsed GeoJSON object or array of records. JSON records without geometry are placed by an H3 index field (`h3`, `hex_id`, ...) or by `lat` / `lon` fields. The `h3-js` library is loaded only when the data has H3 indices. |
 | `format` | `"pmtiles" \| "geojson" \| "json"` | guessed | Force the format when it can't be guessed from the file name. |
 | `layers` | `({ id: string } & LayerStyle)[]` | none | Per-layer, per-field overrides, matched to the discovered layers by `id`. Unset fields keep their computed defaults. See [Layer style](#layer-style). |
 | `layerOrder` | `string[]` | polygon, h3, line, point | Layer ids in draw order, bottom to top. Layers not listed draw beneath the listed ones, in their inferred order. |

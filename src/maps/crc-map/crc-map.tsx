@@ -33,7 +33,7 @@ import {
   detectFormat,
   featuresToLayers,
   readJson,
-  toFeatureCollection,
+  toFeatureCollectionLazy,
   type Bounds,
 } from "./data";
 import { addPinImageHandler } from "./cluster-pins";
@@ -75,7 +75,6 @@ import {
   type CRCMapViewProps,
 } from "./types";
 
-export { h3ToHex };
 
 const NO_EDITS: LayerEdits = {};
 /** Dark base map. "Default" is the VELO-branded Positron (see `velo-basemap.ts`), "Light" plain Positron. */
@@ -361,9 +360,10 @@ export default function CRCMapView({
     setError(null);
     setDiscovering(true);
     readJson(source)
-      .then((json) => {
+      .then(async (json) => {
+        // h3-js is loaded here only when the data has H3 indices to place.
         const { fc, layers: found } = featuresToLayers(
-          toFeatureCollection(json),
+          await toFeatureCollectionLazy(json),
           crcData,
         );
         if (cancelled) return;
