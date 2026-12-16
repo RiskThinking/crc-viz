@@ -134,18 +134,26 @@ export function applyVeloBrandStyle(
 }
 
 let cached: StyleSpecification | undefined;
+let inflight: Promise<StyleSpecification | string> | null = null;
 
 /** Fetch Positron and recolour it. Falls back to the plain Positron URL if the fetch fails. */
 async function loadVeloBasemap(): Promise<StyleSpecification | string> {
   if (cached) return cached;
-  try {
-    const response = await fetch(POSITRON_STYLE_URL);
-    if (!response.ok) throw new Error(`status ${response.status}`);
-    cached = applyVeloBrandStyle((await response.json()) as StyleSpecification);
-    return cached;
-  } catch {
-    return POSITRON_STYLE_URL;
+  if (!inflight) {
+    inflight = (async () => {
+      try {
+        const response = await fetch(POSITRON_STYLE_URL);
+        if (!response.ok) throw new Error(`status ${response.status}`);
+        cached = applyVeloBrandStyle((await response.json()) as StyleSpecification);
+        return cached;
+      } catch {
+        return POSITRON_STYLE_URL;
+      } finally {
+        inflight = null;
+      }
+    })();
   }
+  return inflight;
 }
 
 /**

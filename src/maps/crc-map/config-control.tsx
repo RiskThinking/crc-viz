@@ -24,10 +24,7 @@ import {
   MdVisibilityOff,
 } from "react-icons/md";
 import type { BaseMapStyle, BaseMapUiStyle } from "../shared/base-map";
-import {
-  mapOverlayPanelClass,
-  type MapOverlayPlacement,
-} from "../shared/overlay";
+import { baseMapTileClass, mapPanelClass } from "../shared/overlay";
 import { COLOUR_SCHEMES } from "./color-schemes";
 import { displayUnit, humanise } from "./crc-defaults";
 import {
@@ -47,7 +44,7 @@ import type { MapLayer, MapLayerKind } from "./types";
 export type ConfigBaseMap = "default" | "light" | "dark";
 
 const preview = (name: string) =>
-  new URL(`./assets/carto-${name}.png`, import.meta.url).href;
+  new URL(`./assets/carto-${name}.webp`, import.meta.url).href;
 
 const BASE_MAP_OPTIONS: {
   value: ConfigBaseMap;
@@ -117,20 +114,6 @@ function EyeToggle({
     </button>
   );
 }
-
-const panelClass = (uiStyle: BaseMapUiStyle, placement?: MapOverlayPlacement) =>
-  `${mapOverlayPanelClass(uiStyle, { placement })} ${
-    uiStyle === "dark" ? "border-white text-white" : "border-black text-black"
-  }`;
-
-const baseMapTileClass = (isSelected: boolean, uiStyle: BaseMapUiStyle) =>
-  uiStyle === "dark"
-    ? isSelected
-      ? "bg-indicators-active-3 text-white ring-2 ring-indicators-active-dark hover:bg-indicator-active-4 hover:text-white"
-      : "text-white hover:bg-indicator-active-4 hover:text-white"
-    : isSelected
-      ? "bg-highlight text-black hover:bg-indicators-active-3 hover:text-white"
-      : "text-black hover:bg-indicators-active-3 hover:text-white";
 
 const sectionTitle =
   "text-[10px] font-semibold tracking-[0.04em] uppercase opacity-70";
@@ -327,9 +310,9 @@ function SchemeRamps({
               }`}
             >
               <span className="flex h-3.5 min-w-0 flex-1 overflow-hidden rounded-sm">
-                {scheme.colors.map((c) => (
+                {scheme.colors.map((c, index) => (
                   <span
-                    key={`${scheme.id}-${c}`}
+                    key={`${scheme.id}-${index}-${c}`}
                     className="h-full min-w-0 flex-1"
                     style={{ backgroundColor: c }}
                   />
@@ -710,7 +693,7 @@ export default function ConfigControl({
           border-2 p-1.5 text-left font-inherit
           transition-[border-color] duration-200 ease-out
           ${uiStyle === "dark" ? "data-open:border-indicators-active-dark" : "data-open:border-indicators-active-3"}
-          ${panelClass(uiStyle, layout === "overlay" ? "floating" : undefined)}
+          ${mapPanelClass(uiStyle, layout === "overlay" ? "floating" : undefined)}
         `}
       >
         <span className="text-center text-[10px] leading-[1.1] font-semibold tracking-[0.5px] uppercase">
@@ -727,7 +710,7 @@ export default function ConfigControl({
           rounded-md border p-3 transition duration-200 ease-out
           data-closed:-translate-y-1 data-closed:opacity-0
           [--anchor-gap:6px]
-          ${panelClass(uiStyle, "floating")}
+          ${mapPanelClass(uiStyle, "floating")}
         `}
       >
         <section>

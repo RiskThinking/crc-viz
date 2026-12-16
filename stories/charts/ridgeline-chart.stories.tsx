@@ -30,3 +30,15 @@ export const NoTooltip: Story = {
 export const LightTooltip: Story = {
   args: { uiStyle: "light" },
 };
+
+// null, undefined and NaN are ignored, not read as zero: the curve matches the real values alone, and a series with nothing but missing values shows as No data.
+export const NullUndefinedNaNValues: Story = {
+  name: "Null, undefined and NaN values",
+  args: {
+    series: [
+      { ...ridgeSeries[0], values: [null, ...ridgeSeries[0].values, undefined, NaN] },
+      { ...ridgeSeries[1], values: [...ridgeSeries[1].values, NaN, null] },
+      { id: "c", label: "Series C", values: [null, undefined, NaN] },
+    ],
+  },
+};

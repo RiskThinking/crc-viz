@@ -189,3 +189,27 @@ export const ResponsiveLegendRightLongTitle: Story = {
     ),
   ],
 };
+
+// A slice with a null, undefined or NaN value is left out, not counted as zero or allowed to blank the ring.
+export const NullUndefinedNaNValues: Story = {
+  name: "Null, undefined and NaN values",
+  args: {
+    ...FocusWithOthers.args,
+    slices: [
+      slices[0],
+      { ...slices[1], value: null },
+      slices[2],
+      { ...slices[3], value: undefined },
+      { ...slices[4], value: NaN },
+    ],
+  },
+};
+
+// With no real value left, the ring is grey and the centre reads "No data".
+export const NoData: Story = {
+  args: {
+    ...FocusWithOthers.args,
+    titleValue: "6%",
+    slices: slices.map((s) => ({ ...s, value: null })),
+  },
+};

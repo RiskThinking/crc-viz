@@ -14,7 +14,8 @@ const STEPS = [
 ] as const;
 
 export type Breakpoint = (typeof STEPS)[number][0];
-const ORDER: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
+/** The size steps, smallest first. */
+export const ORDER: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
 
 /** The size step for a chart this wide. */
 export function breakpointForWidth(width: number): Breakpoint {

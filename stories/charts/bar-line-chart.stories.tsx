@@ -146,12 +146,13 @@ export const BarsOnly: Story = {
   args: { ...MultipleSeries.args, lines: [] },
 };
 
-export const MissingValues: Story = {
+export const NullUndefinedNaNValues: Story = {
+  name: "Null, undefined and NaN values",
   args: {
     ...MultipleSeries.args,
     bars: [
       { id: "a", label: "Series A", values: shareA },
-      { id: "b", label: "Series B", values: [30, null, 20, 12, null, 3] },
+      { id: "b", label: "Series B", values: [30, null, 20, undefined, NaN, 3] },
     ],
   },
 };

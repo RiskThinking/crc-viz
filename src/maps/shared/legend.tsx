@@ -373,6 +373,7 @@ const getTextWidth: {
   (text: string, font?: string): number;
   canvas?: HTMLCanvasElement;
 } = (text, font): number => {
+  if (typeof document === "undefined") return 0;
   // re-use canvas object for improved performance
   getTextWidth.canvas = getTextWidth.canvas || document.createElement("canvas");
   const canvas = getTextWidth.canvas;
@@ -502,9 +503,9 @@ const MapLegend = ({
       : undefined;
   const renderQuantileColourSymbol = () => (
     <div className="legend-colour-symbol__container relative mb-2 flex gap-0.5">
-      {scaleColors.map((colour) => (
+      {scaleColors.map((colour, index) => (
         <QuantileColourSymbol
-          key={colour}
+          key={`${index}-${colour}`}
           className="legend-colour-symbol__item"
           colour={colour}
         />
@@ -552,7 +553,7 @@ const MapLegend = ({
       {(isSequentialOneValueData ? [labelSlots[0]] : labelSlots).map(
         ({ position, label }) => {
           const marginLeft =
-            (legendSymbolWidth * position) / legendInterval -
+            (legendSymbolWidth * position) / intervalCount -
             getTextWidth(label.toString()) / 2 +
             minLabelWidth / 2;
           return (

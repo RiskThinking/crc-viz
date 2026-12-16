@@ -136,3 +136,20 @@ export const Responsive: Story = {
     ),
   ],
 };
+
+// A point with a null, undefined or NaN x or y is skipped, and the line joins its neighbours.
+export const NullUndefinedNaNCoordinates: Story = {
+  name: "Null, undefined and NaN coordinates",
+  args: {
+    ...BaselineAndVariant.args,
+    series: baselineAndVariant.series.map((s, index) => ({
+      ...s,
+      points: [
+        ...s.points.slice(0, 2),
+        index === 0 ? { x: s.points[2].x, y: null } : { x: undefined, y: s.points[2].y },
+        { x: s.points[3].x, y: NaN },
+        ...s.points.slice(4),
+      ],
+    })),
+  },
+};

@@ -33,7 +33,7 @@ import {
   detectFormat,
   featuresToLayers,
   readJson,
-  toFeatureCollection,
+  toFeatureCollectionLazy,
   type Bounds,
 } from "./data";
 import { addPinImageHandler } from "./cluster-pins";
@@ -75,7 +75,6 @@ import {
   type CRCMapViewProps,
 } from "./types";
 
-export { h3ToHex };
 
 const NO_EDITS: LayerEdits = {};
 /** Dark base map. "Default" is the VELO-branded Positron (see `velo-basemap.ts`), "Light" plain Positron. */
@@ -120,17 +119,29 @@ export function formatCompact(value: number | string): string {
  * `lg` breakpoint (< 1280px), 4 up to `xl` (< 1536px), otherwise 5.
  */
 function useLegendInterval(): number {
-  const pick = () => {
+  const [interval, setInterval] = useState(() => {
     if (typeof window === "undefined") return 5;
+    if (typeof window.matchMedia === "function") {
+      if (window.matchMedia("(min-width: 1536px)").matches) return 5;
+      if (window.matchMedia("(min-width: 1280px)").matches) return 4;
+      return 3;
+    }
     const w = window.innerWidth;
     return w < 1280 ? 3 : w < 1536 ? 4 : 5;
-  };
-  const [interval, setInterval] = useState(pick);
+  });
   useEffect(() => {
-    const update = () => setInterval(pick());
+    // Media queries report only when a breakpoint is crossed, not on every frame of a resize.
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const lg = window.matchMedia("(min-width: 1280px)");
+    const xl = window.matchMedia("(min-width: 1536px)");
+    const update = () => setInterval(xl.matches ? 5 : lg.matches ? 4 : 3);
     update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    lg.addEventListener("change", update);
+    xl.addEventListener("change", update);
+    return () => {
+      lg.removeEventListener("change", update);
+      xl.removeEventListener("change", update);
+    };
   }, []);
   return interval;
 }
@@ -348,12 +359,14 @@ export default function CRCMapView({
   useEffect(() => {
     if (mode !== "data") return;
     let cancelled = false;
+    const controller = new AbortController();
     setError(null);
     setDiscovering(true);
-    readJson(source)
-      .then((json) => {
+    readJson(source, controller.signal)
+      .then(async (json) => {
+        // h3-js is loaded here only when the data has H3 indices to place.
         const { fc, layers: found } = featuresToLayers(
-          toFeatureCollection(json),
+          await toFeatureCollectionLazy(json),
           crcData,
         );
         if (cancelled) return;
@@ -368,6 +381,7 @@ export default function CRCMapView({
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [mode, source, crcData]);
 
@@ -394,6 +408,117 @@ export default function CRCMapView({
   useEffect(() => {
     onLayersChangeRef.current?.(layers);
   }, [layers]);
+
+  // Per-layer GeoJSON for MapLibre-clustered point layers. Kept independent of `range`
+  // so panning/zooming (which updates legend extents) does not hand react-map-gl a new
+  // FeatureCollection and force MapLibre to re-cluster every point.
+  const clusterData = useMemo(() => {
+    if (!geo) return new Map<string, FeatureCollection>();
+    const out = new Map<string, FeatureCollection>();
+    for (const l of layers) {
+      if (l.type !== "cluster" || l.countKey) continue;
+      out.set(l.id, {
+        ...geo,
+        features: geo.features.filter(
+          (f) =>
+            f.properties?.[LAYER_PROP] === l.id &&
+            // Missing values must not be clustered: they
+            // would inflate counts and drag the average.
+            (!l.visKey || hasNumericValue(f.properties?.[l.visKey])),
+        ),
+      });
+    }
+    return out;
+  }, [geo, layers]);
+
+  // The map's sources and layers. Built once per change of layers, ranges, url or data, not on
+  // every render: the hover tooltip re-renders this component on each mouse move, and rebuilding
+  // these (and the clustered copies of the GeoJSON) made react-map-gl compare them all again.
+  const mapChildren = useMemo(
+    () => (
+      <>
+          {mode === "pmtiles"
+            ? layers.map((l) => (
+                <Source
+                  key={sourceIdFor(l.id, true)}
+                  id={sourceIdFor(l.id, true)}
+                  type="vector"
+                  url={`pmtiles://${url}`}
+                  minzoom={l.minZoom}
+                  maxzoom={l.maxZoom}
+                >
+                  {buildMapLibreLayers(
+                    sourceIdFor(l.id, true),
+                    l,
+                    range[l.id] ?? null,
+                    true,
+                  ).map((spec) => (
+                    <Layer key={spec.id} {...(spec as unknown as LayerProps)} />
+                  ))}
+                </Source>
+              ))
+            : geo && (
+                <>
+                  <Source id={SOURCE_ID} type="geojson" data={geo}>
+                    {layers
+                      .filter((l) => l.type !== "cluster" || l.countKey)
+                      .flatMap((l) =>
+                        buildMapLibreLayers(
+                          SOURCE_ID,
+                          l,
+                          range[l.id] ?? null,
+                          false,
+                        ),
+                      )
+                      .map((spec) => (
+                        <Layer
+                          key={spec.id}
+                          {...(spec as unknown as LayerProps)}
+                        />
+                      ))}
+                  </Source>
+                  {layers
+                    .filter((l) => l.type === "cluster" && !l.countKey)
+                    .map((l) => (
+                      <Source
+                        key={`${SOURCE_ID}:cluster:${l.id}`}
+                        id={`${SOURCE_ID}:cluster:${l.id}`}
+                        type="geojson"
+                        cluster
+                        clusterRadius={50}
+                        clusterProperties={
+                          l.visKey
+                            ? {
+                                sum: ["+", ["to-number", ["get", l.visKey], 0]],
+                              }
+                            : undefined
+                        }
+                        data={clusterData.get(l.id) ?? geo}
+                      >
+                        {buildMapLibreLayers(
+                          `${SOURCE_ID}:cluster:${l.id}`,
+                          l,
+                          range[l.id] ?? null,
+                          false,
+                        ).map((spec) => (
+                          <Layer
+                            key={spec.id}
+                            {...(spec as unknown as LayerProps)}
+                          />
+                        ))}
+                      </Source>
+                    ))}
+                </>
+              )}
+      </>
+    ),
+    [mode, layers, range, url, geo, clusterData],
+  );
+
+  const interactive = useMemo(
+    () => layers.filter((l) => l.visible !== false).flatMap(interactiveIds),
+    [layers],
+  );
 
   // Legend extent: explicit min/max, else the visKey values in the current view.
   const recomputeRange = () => {
@@ -431,9 +556,7 @@ export default function CRCMapView({
         };
       }
     }
-    setRange((prev) =>
-      JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
-    );
+    setRange((prev) => (sameRanges(prev, next) ? prev : next));
   };
 
   // A restyle can change a layer's colour field or visibility: refresh the
@@ -559,17 +682,14 @@ export default function CRCMapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bboxKey, protocolReady, url, geo]);
 
-  const hoverLayerConfig = hover
-    ? layers.find((l) => l.id === hover.layerId)?.tooltip
+  const hoverLayer = hover
+    ? layers.find((l) => l.id === hover.layerId)
     : undefined;
+  const hoverLayerConfig = hoverLayer?.tooltip;
   const hoverTooltip =
     !showTooltip || hoverLayerConfig === false
       ? null
       : (hoverLayerConfig ?? {});
-  // Default tooltip entry for the layer's visKey: its title as label, value + unit.
-  const hoverLayer = hover
-    ? layers.find((l) => l.id === hover.layerId)
-    : undefined;
   // An `aliases` property on the feature ({ key: label }, as an object or a
   // JSON string, which is how vector tiles carry it) labels the other keys.
   const aliasesKey = Object.keys(hover?.feature.properties ?? {}).find((k) =>
@@ -812,9 +932,6 @@ export default function CRCMapView({
           ? { lat: geoLat, lng: geoLng }
           : null;
 
-  const interactive = layers
-    .filter((l) => l.visible !== false)
-    .flatMap(interactiveIds);
   // Stacked top to bottom: points, then polygons, then hexagons (lines last).
   // Array.sort is stable, so layers of one kind keep their draw order.
   const legends = layers
@@ -949,89 +1066,7 @@ export default function CRCMapView({
           style={{ width: "100%", height: "100%" }}
         >
           <AttributionControl position="bottom-left" compact />
-          {mode === "pmtiles"
-            ? layers.map((l) => (
-                <Source
-                  key={sourceIdFor(l.id, true)}
-                  id={sourceIdFor(l.id, true)}
-                  type="vector"
-                  url={`pmtiles://${url}`}
-                  minzoom={l.minZoom}
-                  maxzoom={l.maxZoom}
-                >
-                  {buildMapLibreLayers(
-                    sourceIdFor(l.id, true),
-                    l,
-                    range[l.id] ?? null,
-                    true,
-                  ).map((spec) => (
-                    <Layer key={spec.id} {...(spec as unknown as LayerProps)} />
-                  ))}
-                </Source>
-              ))
-            : geo && (
-                <>
-                  <Source id={SOURCE_ID} type="geojson" data={geo}>
-                    {layers
-                      .filter((l) => l.type !== "cluster" || l.countKey)
-                      .flatMap((l) =>
-                        buildMapLibreLayers(
-                          SOURCE_ID,
-                          l,
-                          range[l.id] ?? null,
-                          false,
-                        ),
-                      )
-                      .map((spec) => (
-                        <Layer
-                          key={spec.id}
-                          {...(spec as unknown as LayerProps)}
-                        />
-                      ))}
-                  </Source>
-                  {layers
-                    .filter((l) => l.type === "cluster" && !l.countKey)
-                    .map((l) => (
-                      <Source
-                        key={`${SOURCE_ID}:cluster:${l.id}`}
-                        id={`${SOURCE_ID}:cluster:${l.id}`}
-                        type="geojson"
-                        cluster
-                        clusterRadius={50}
-                        clusterProperties={
-                          l.visKey
-                            ? {
-                                sum: ["+", ["to-number", ["get", l.visKey], 0]],
-                              }
-                            : undefined
-                        }
-                        data={{
-                          ...geo,
-                          features: geo.features.filter(
-                            (f) =>
-                              f.properties?.[LAYER_PROP] === l.id &&
-                              // Missing values must not be clustered: they
-                              // would inflate counts and drag the average.
-                              (!l.visKey ||
-                                hasNumericValue(f.properties?.[l.visKey])),
-                          ),
-                        }}
-                      >
-                        {buildMapLibreLayers(
-                          `${SOURCE_ID}:cluster:${l.id}`,
-                          l,
-                          range[l.id] ?? null,
-                          false,
-                        ).map((spec) => (
-                          <Layer
-                            key={spec.id}
-                            {...(spec as unknown as LayerProps)}
-                          />
-                        ))}
-                      </Source>
-                    ))}
-                </>
-              )}
+          {mapChildren}
         </MapGL>
       )}
 
@@ -1063,6 +1098,7 @@ export default function CRCMapView({
           const composed =
             layers.length === 1 ? legendTitle : `${name} – ${legendTitle}`;
           const isLast = i === legends.length - 1;
+          const hint = legendHint(l);
           return (
             <div
               key={l.id}
@@ -1078,9 +1114,9 @@ export default function CRCMapView({
                   // A known hazard explains itself: its semantics in the shared
                   // overlay tooltip (same one the legend's info uses).
                   data-tooltip-id={
-                    legendHint(l) ? MAP_OVERLAY_TOOLTIP_ID : undefined
+                    hint ? MAP_OVERLAY_TOOLTIP_ID : undefined
                   }
-                  data-tooltip-content={legendHint(l)}
+                  data-tooltip-content={hint}
                   style={{
                     fontSize: 12,
                     fontWeight: 600,
@@ -1089,7 +1125,7 @@ export default function CRCMapView({
                     maxWidth: 260,
                     marginInline: "auto",
                     color: uiStyle === "dark" ? "#fff" : "#111",
-                    cursor: legendHint(l) ? "help" : undefined,
+                    cursor: hint ? "help" : undefined,
                   }}
                 >
                   {composed}
@@ -1186,6 +1222,17 @@ export default function CRCMapView({
         />
       )}
     </div>
+  );
+}
+
+type Ranges = Record<string, { min: number; max: number }>;
+
+/** Same layers with the same extents: keeps the old object, so nothing downstream re-renders. */
+function sameRanges(a: Ranges, b: Ranges): boolean {
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((k) => b[k] && a[k].min === b[k].min && a[k].max === b[k].max)
   );
 }
 
