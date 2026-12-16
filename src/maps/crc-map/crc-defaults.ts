@@ -653,10 +653,6 @@ const HAZARD_ENTRIES: (HazardInfo & { id: string })[] = Object.entries(
   HAZARD_UNIT_SEMANTICS,
 ).map(([id, info]) => ({ id, ...info }));
 
-const HAZARD_BY_ID = new Map<string, HazardInfo & { id: string }>(
-  HAZARD_ENTRIES.map((h) => [h.id.toLowerCase(), h]),
-);
-
 const HAZARD_BY_SEMANTICS = new Map<string, HazardInfo & { id: string }>();
 for (const h of HAZARD_ENTRIES) {
   const sem = h.semantics?.toLowerCase();
@@ -682,9 +678,10 @@ export function hazardFor(
     const bySem = HAZARD_BY_SEMANTICS.get(sem);
     if (bySem) return bySem;
   }
-  for (const name of names) {
-    if (!name) continue;
-    const byId = HAZARD_BY_ID.get(name.toLowerCase());
+  // Several names can each be an id; the table's own order decides which hazard wins, as it always has.
+  const lowered = names.flatMap((n) => (n ? [n.toLowerCase()] : []));
+  if (lowered.length) {
+    const byId = HAZARD_ENTRIES.find((h) => lowered.includes(h.id));
     if (byId) return byId;
   }
   if (semantics) {

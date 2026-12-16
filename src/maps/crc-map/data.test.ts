@@ -47,4 +47,10 @@ describe("hazardFor", () => {
     expect(hazardFor(undefined, "dtr_2050")?.id).toBe("dtr");
     expect(hazardFor(undefined, "unknown_field")).toBeUndefined();
   });
+
+  it("picks the first hazard in the table when several names are exact ids", () => {
+    // `at` comes before `bui` in the table, whichever order the names are given in.
+    expect(hazardFor(undefined, "bui", "at")?.id).toBe("at");
+    expect(hazardFor(undefined, "at", "bui")?.id).toBe("at");
+  });
 });
