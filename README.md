@@ -396,6 +396,31 @@ An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, need
 
 `analysis` turns on Velo's hover panel: `{ hrefs: { table?, distribution?, attribution? }, onSelect? }` shows the table, bar-chart and donut icons, which grow and darken on hover, with a caption ("Choose Analysis", then "Table View" and so on) naming the one under the cursor. An icon with no href is left out. A router app passes `onSelect` to navigate itself (the link is then not followed); otherwise the links work as plain anchors. `popover` replaces that panel with your own content. The chart has no router or app state of its own. The gauge is derived from [react-d3-speedometer](https://github.com/palerdot/react-d3-speedometer) (MIT; licence in `src/charts/speedometer-chart/gauge/`).
 
+## Versioning
+
+The package follows [semantic versioning](https://semver.org). The public API is what `@climateriskcommons/crc-viz/maps` and `/charts` export: the components (`CRCMap`, `CRCMapView`, `ConfigControl`, `useCRCMapState` and the charts), the types of their props, and the two risk colour ramps. Anything else in the repository, including files under `src/`, is internal and can change in any release.
+
+**A major version** is needed for:
+- removing or renaming an export, a prop, a prop's accepted value or a field of an exported type;
+- making an optional prop required, or narrowing a type a prop accepts;
+- changing a default so that existing code draws something different (a colour, a size, a tooltip, a sort order, which data is shown);
+- raising a peer dependency range (`react`, `react-dom`) or dropping support for a React version or a browser listed under Supported environments;
+- changing the shape of a callback's argument.
+
+**A minor version** is for new components, props, exports or accepted values, and for a new optional behaviour that is off by default.
+
+**A patch version** is for bug fixes, performance work and visual corrections that make a component match what its documentation already says, and for changes to internals.
+
+A prop is marked deprecated, in this README and in its type's doc comment, for at least one minor version before a major version removes it. Each release lists its breaking changes first in the CHANGELOG.
+
+## Supported environments
+
+- **Browsers.** Current Chrome, Edge, Firefox and Safari. The minimum is set by the donut chart's container query units (`cqmin`): Chrome and Edge 105, Safari 16, Firefox 110. The map also needs WebGL 2, which MapLibre GL requires.
+- **React.** 18 and 19 (`peerDependencies`). The tests and Storybook run on React 19.
+- **Module format.** ES modules only; there is no CommonJS build. Bundle it with Vite, webpack, esbuild or similar. All dependencies are external, so your app installs them.
+- **Server rendering.** Every chart and the map render to a string without a DOM (they are tested that way), and draw on the client. Use `typeof window` checks around anything you add that reads the DOM.
+- **Node.** Only needed to develop the package, not to use it: `.nvmrc` pins 24, which CI uses, and the test runner needs 22.12 or newer. There is no `engines` field, so installing the package never fails on the Node version.
+
 ## Development
 
 ```bash

@@ -33,6 +33,7 @@
     "build-storybook": "storybook build",
     "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.build.json",
     "prepack": "npm run build:lib",
+    "typecheck": "tsc --noEmit -p .",
     "test": "vitest run"
   },
   "dependencies": {
