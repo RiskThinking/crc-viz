@@ -6,6 +6,8 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [1.0.0-alpha.2] - 2026-12-17
+
 ### Breaking changes
 
 - The map no longer imports its MapLibre worker with Vite's `?worker&url`, so it builds with other bundlers too. Tell MapLibre where the worker is once, before the first map renders. In a Vite app, add `import "@climateriskcommons/crc-viz/maps/vite";`. Elsewhere, call the new `setMapWorkerUrl(url)` from `/maps`. Without either, the map cannot start its worker. The README shows how to get the URL in each bundler.
@@ -147,6 +149,7 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[1.0.0-alpha.2]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.2
 [1.0.0-alpha.1]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.1
 [1.0.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.0
 [0.6.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.6.0
