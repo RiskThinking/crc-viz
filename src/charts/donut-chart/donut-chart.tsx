@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import { ArcElement, Chart as ChartJS, DoughnutController, type ChartOptions } from "chart.js";
 import { color as parseColor } from "d3-color";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -51,6 +52,8 @@ export type DonutFontSizes = Pick<ChartFontSizes, "legend"> & {
 };
 
 export type DonutChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   slices: DonutSlice[];
   /** Name shown in the centre of the ring, e.g. the entity or portfolio. Optional. */
   title?: string;
@@ -126,6 +129,22 @@ function formatSliceValue(value: number, decimals: number, unit: string): string
   return `${formatValue(value, decimals)}${unit}`;
 }
 
+function summarize(
+  slices: readonly DonutSlice[],
+  unit: string,
+  decimals: number,
+  centre: readonly (string | undefined)[],
+): string {
+  return describeChart({
+    kind: "Donut chart",
+    items: slices
+      .filter((s) => typeof s.value === "number" && Number.isFinite(s.value))
+      .map((s) => `${s.label} ${formatSliceValue(s.value as number, decimals, unit)}`),
+    noun: ["slice", "slices"],
+    detail: centre.filter(Boolean).join(" ") || undefined,
+  });
+}
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" &&
@@ -172,6 +191,7 @@ export function DonutChart({
   animate = false,
   animationDuration = 800,
   onSliceClick,
+  ariaLabel,
 }: DonutChartProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   // Only the first draw animates. The sweep starts when the chart is created, so
@@ -345,6 +365,8 @@ export function DonutChart({
       }}
     >
       <div
+        // Only the ring is the image: the legend's entries are buttons and stay reachable.
+        {...chartAriaProps(ariaLabel ?? summarize(slices, unit, valueDecimals, [title, titleValue]))}
         // Chart.js doesn't report the pointer leaving the canvas, so clear it here.
         onMouseLeave={() => setHoveredId(null)}
         style={{

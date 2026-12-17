@@ -17,12 +17,15 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ### Added
 
+- An `ariaLabel` prop on `CurveChart`, `BarLineChart`, `DensityAreaChart`, `HistogramChart`, `RidgelineChart` and `DonutChart`: the text alternative a screen reader reads for the chart. Without it the chart describes itself, from its kind, axis titles and series names. The chart's wrapper (the ring, for `DonutChart`, so its legend buttons stay reachable) has `role="img"`. Before, the canvas charts had no text alternative.
+- `SpeedometerChart`: the panel under an entity's name opens when the name gets keyboard focus and closes with Escape (which returns the focus to the name), as hover does with the mouse. The name is a button only when it has a panel, with `aria-expanded`, and the panel is a labelled group. A needle with `needleHref` is a link with its own accessible name, and the gauge is then a group, not an image, so the link can be reached.
 - `CurveInputPoint`, exported: a `CurveChart` point as `points` accepts it, with an `x` or `y` that may be `null`, `undefined` or `NaN`.
 - `DonutChart` `noDataLabel` prop: the centre text when no slice has a value. Default "No data".
 - Stories: "Null, undefined and NaN values" for `DensityAreaChart`, `HistogramChart`, `RidgelineChart`, `BarLineChart` and `DonutChart`, "Null, undefined and NaN coordinates" for `CurveChart`, and `NoData` for `DonutChart`.
 
 ### Changed
 
+- `SpeedometerChart` `ariaLabel` defaults to the name and score of each entity ("Speedometer. Focus Acme: 62%.") instead of "Speedometer".
 - `DistributionSeries.values`, `BarLineChart` series `values` and `DonutSlice.value` also accept `undefined` and `NaN` (and `null` where it was not allowed). A `CurveChart` series' `points` take `CurveInputPoint`.
 - `DonutChart` `onSliceClick` receives `DonutSlice & { value: number }`: a slice without a value is never drawn, so it never reaches the callback.
 - `densityCurve` pools samples above 2,000 values into 4,000 fine bins before estimating, so its cost no longer grows with the sample size. Curves of such samples differ from the exact ones by far less than a pixel; samples of 2,000 or fewer are unchanged.

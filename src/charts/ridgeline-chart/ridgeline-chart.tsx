@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import { bisector } from "d3-array";
 import { color as parseColor } from "d3-color";
 import { scaleLinear } from "d3-scale";
@@ -22,6 +23,8 @@ import {
 } from "../shared";
 
 export type RidgelineChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   /** One ridge per series, top to bottom, each a density estimated from its raw `values`. */
   series: DistributionSeries[];
   /** Appended to percentile values in the row labels and the baseline label, e.g. "m" or "days". */
@@ -102,6 +105,7 @@ export function RidgelineChart({
   fontSizes,
   showTooltip = true,
   uiStyle = "dark",
+  ariaLabel,
 }: RidgelineChartProps) {
   // The value axis always carries the unit, unless the title already does.
   const xTitle = withUnit(xTitleProp, unit);
@@ -275,7 +279,10 @@ export function RidgelineChart({
           style={{ display: "block", fontFamily: FONT_FAMILY }}
           onMouseMove={onMove}
           onMouseLeave={() => setHover(null)}
-          role="img"
+          {...chartAriaProps(
+            ariaLabel ??
+              describeChart({ kind: "Ridgeline chart", subject: xTitle, items: series.map((s) => s.label), noun: ["row", "rows"] }),
+          )}
         >
           <defs>
             {rows.map((r, i) => (

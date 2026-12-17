@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import {
   BarController,
   BarElement,
@@ -148,6 +149,8 @@ export type LineSeries = {
 };
 
 export type BarLineChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   /** Category labels along the category axis, shared by every bar and line series. */
   categories: string[];
   /** Bar series. Several are drawn side by side within each category. */
@@ -397,6 +400,7 @@ export function BarLineChart({
   unit,
   valueDecimals,
   uiStyle = "dark",
+  ariaLabel,
   fontSizes,
   legendPosition = "top",
   colorScheme,
@@ -663,7 +667,19 @@ export function BarLineChart({
   ]);
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+    <div
+      style={{ position: "relative", width: "100%", height: "100%" }}
+      {...chartAriaProps(
+        ariaLabel ??
+          describeChart({
+            kind: lines.length > 0 ? "Bar and line chart" : "Bar chart",
+            subject: valueTitle,
+            by: categoryTitle,
+            items: [...bars, ...lines].map((s) => s.label),
+            detail: `${categories.length} ${categories.length === 1 ? "category" : "categories"}`,
+          }),
+      )}
+    >
       <Chart
         // Remount on orientation change: Chart.js keeps each dataset's parsed
         // {x, y} values, so swapping axes in place makes them read each other.
