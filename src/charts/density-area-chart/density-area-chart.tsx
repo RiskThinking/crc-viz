@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import {
   Chart as ChartJS,
   Filler,
@@ -45,6 +46,8 @@ ChartJS.register(
 );
 
 export type DensityAreaChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   /** One density area per series, estimated from its raw `values`. */
   series: DistributionSeries[];
   /** Appended to percentile values in the legend and the baseline label, e.g. "m" or "days". */
@@ -151,6 +154,7 @@ export function DensityAreaChart({
   legendPosition = "top",
   uiStyle = "dark",
   showTooltip = false,
+  ariaLabel,
 }: DensityAreaChartProps) {
   // The value axis always carries the unit, unless the title already does.
   const xTitle = withUnit(xTitleProp, unit);
@@ -316,7 +320,12 @@ export function DensityAreaChart({
   );
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+    <div
+      style={{ position: "relative", width: "100%", height: "100%" }}
+      {...chartAriaProps(
+        ariaLabel ?? describeChart({ kind: "Density chart", subject: xTitle, items: series.map((s) => s.label) }),
+      )}
+    >
       <Line data={data} options={options} plugins={PLUGINS} />
     </div>
   );

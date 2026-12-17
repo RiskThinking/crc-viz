@@ -113,6 +113,8 @@ export function EntityInfo({
   // Sideways shift, in px, that keeps the panel inside the chart.
   const [panelShift, setPanelShift] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // Set while Escape hands the focus back to the button, which must not reopen the panel.
+  const restoringFocus = useRef(false);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMiddle = middleContent !== undefined && middleContent !== null;
   const interactive = !isNoData;
@@ -128,7 +130,7 @@ export function EntityInfo({
   useEffect(() => () => void (timeout.current && clearTimeout(timeout.current)), []);
   // A click opens the panel (for touch); a click outside it or Escape closes it again.
   useEffect(() => {
-    if (!open) return;
+    if (!open && !hovered) return;
     const close = () => {
       setOpen(false);
       setHovered(false);
@@ -137,7 +139,15 @@ export function EntityInfo({
       if (!rootRef.current?.contains(e.target as Node)) close();
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        close();
+        // Focus can be inside the panel, which is about to hide.
+        if (rootRef.current?.contains(document.activeElement)) {
+          restoringFocus.current = true;
+          buttonRef.current?.focus();
+          restoringFocus.current = false;
+        }
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -145,7 +155,7 @@ export function EntityInfo({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, hovered]);
 
   const enter = () => {
     if (timeout.current) clearTimeout(timeout.current);
@@ -215,11 +225,21 @@ export function EntityInfo({
         style={{ position: "relative", height: "100%", width: "100%" }}
         onMouseEnter={enter}
         onMouseLeave={leave}
+        // Keyboard focus does what hovering does: it brings the needle forward and shows the
+        // panel, whose links are then the next tab stops. Focus leaving the block hides it.
+        onFocus={() => !restoringFocus.current && enter()}
+        onBlur={(event) => {
+          if (!rootRef.current?.contains(event.relatedTarget as Node | null)) leave();
+        }}
         role="presentation"
       >
         <button
           ref={buttonRef}
           type="button"
+          aria-expanded={popover && interactive ? showPanel : undefined}
+          aria-haspopup={popover && interactive ? "true" : undefined}
+          // With no panel the block is only text, so there is nothing to act on.
+          tabIndex={popover && interactive ? 0 : -1}
           onClick={() => interactive && popover && setOpen((o) => !o)}
           style={{
             all: "unset",
@@ -312,6 +332,8 @@ export function EntityInfo({
         {popover ? (
           <div
             ref={panelRef}
+            role="group"
+            aria-label={description || label || "Details"}
             // Shown over the entity's block, which fades out underneath. It scales down with the
             // chart, and is moved sideways when it would stick out of it.
             style={{

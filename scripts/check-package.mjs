@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+/**
+ * Installs the packed tarball into a throwaway Vite + Tailwind v4 app, as a user would, and checks that
+ * the app builds with every public entry point and that the package's own code renders to a string in Node.
+ *
+ *   node scripts/check-package.mjs [reactMajor]     (default 19; run it once per React version you support)
+ *
+ * Set CRC_VIZ_TARBALL to a .tgz to test it instead of packing the repository.
+ */
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const reactMajor = process.argv[2] ?? "19";
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const NAME = pkg.name;
+const run = (cmd, args, cwd, extra = {}) =>
+  execFileSync(cmd, args, { cwd, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", ...extra });
+const step = (text) => console.log(`\n▸ ${text}`);
+const fail = (text) => {
+  console.error(`\n✗ ${text}`);
+  process.exitCode = 1;
+};
+
+const work = mkdtempSync(join(tmpdir(), "crc-viz-check-"));
+try {
+  step("Pack the package");
+  let tarball = process.env.CRC_VIZ_TARBALL;
+  if (!tarball) {
+    // `prepack` builds the library and prints to stdout, so find the tarball rather than parse the output.
+    run("npm", ["pack", "--pack-destination", work], root);
+    tarball = join(work, readdirSync(work).find((f) => f.endsWith(".tgz")));
+  }
+  console.log(tarball);
+
+  step(`Install it into a consumer app (React ${reactMajor}, Vite, Tailwind v4)`);
+  const app = join(work, "app");
+  mkdirSync(join(app, "src"), { recursive: true });
+  const dev = pkg.devDependencies;
+  writeFileSync(
+    join(app, "package.json"),
+    JSON.stringify({
+      name: "crc-viz-consumer-check",
+      private: true,
+      type: "module",
+      dependencies: { react: `^${reactMajor}`, "react-dom": `^${reactMajor}` },
+      devDependencies: { vite: dev.vite, tailwindcss: dev.tailwindcss, "@tailwindcss/vite": dev["@tailwindcss/vite"] },
+    }),
+  );
+  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], app);
+  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error", tarball], app);
+
+  const installed = join(app, "node_modules", NAME);
+  const missing = Object.values(pkg.exports)
+    .flatMap((e) => (typeof e === "string" ? [e] : Object.values(e)))
+    .map((p) => join(installed, p))
+    .filter((p) => !existsSync(p));
+  if (missing.length) fail(`The tarball lacks files its "exports" point to:\n  ${missing.join("\n  ")}`);
+
+  step("Build an app that imports every public entry point");
+  writeFileSync(
+    join(app, "index.html"),
+    '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.js"></script></body></html>',
+  );
+  writeFileSync(
+    join(app, "src", "style.css"),
+    [
+      '@import "tailwindcss";',
+      `@import "${NAME}/maps/tailwind-tokens.css";`,
+      `@source "../node_modules/${NAME}/dist";`,
+    ].join("\n"),
+  );
+  writeFileSync(
+    join(app, "src", "main.js"),
+    `import "./style.css";
+import { createElement as h } from "react";
+import { createRoot } from "react-dom/client";
+import { CRCMap } from "${NAME}/maps";
+import { BarLineChart, CurveChart, DensityAreaChart, DonutChart, HistogramChart, RidgelineChart, SpeedometerChart } from "${NAME}/charts";
+const box = (child) => h("div", { style: { height: 300 } }, child);
+const series = [{ id: "a", label: "A", values: [1, 2, 3, 4, 5, 6] }];
+createRoot(document.getElementById("root")).render([
+  box(h(CRCMap, { source: { type: "FeatureCollection", features: [] } })),
+  box(h(CurveChart, { series: [{ id: "a", label: "A", points: [{ x: 1, y: 2 }, { x: 2, y: 3 }] }] })),
+  box(h(BarLineChart, { categories: ["x"], bars: [{ id: "b", label: "B", values: [1] }] })),
+  box(h(DensityAreaChart, { series })), box(h(HistogramChart, { series })), box(h(RidgelineChart, { series })),
+  box(h(DonutChart, { slices: [{ id: "a", label: "A", value: 1 }] })),
+  box(h(SpeedometerChart, { focus: { value: 50 } })),
+].map((el, i) => h("div", { key: i }, el)));
+`,
+  );
+  writeFileSync(
+    join(app, "vite.config.js"),
+    `import { defineConfig } from "vite";\nimport tailwindcss from "@tailwindcss/vite";\nexport default defineConfig({ plugins: [tailwindcss()], logLevel: "warn" });\n`,
+  );
+  run("npx", ["vite", "build"], app);
+
+  const assets = join(app, "dist", "assets");
+  const files = readdirSync(assets);
+  const css = files.filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(assets, f), "utf8")).join("\n");
+  if (!css.includes("--color-panel-dark")) fail("The built CSS lacks the map's Tailwind tokens (tailwind-tokens.css did not apply).");
+  if (!files.some((f) => /maplibre-gl-worker/.test(f))) fail("The MapLibre worker was not emitted as an asset.");
+
+  step("Server-render every chart and the map, through Vite's SSR build, as a framework would");
+  writeFileSync(
+    join(app, "src", "ssr.js"),
+    `import { createElement as h } from "react";
+import { renderToString } from "react-dom/server";
+import { CRCMap } from "${NAME}/maps";
+import { BarLineChart, CurveChart, DonutChart, SpeedometerChart } from "${NAME}/charts";
+const out = [
+  h(CRCMap, { source: { type: "FeatureCollection", features: [] } }),
+  h(CurveChart, { series: [{ id: "a", label: "A", points: [{ x: 1, y: 2 }] }] }),
+  h(BarLineChart, { categories: ["x"], bars: [{ id: "b", label: "B", values: [1] }] }),
+  h(DonutChart, { slices: [{ id: "a", label: "A", value: 1 }] }),
+  h(SpeedometerChart, { focus: { value: 50 } }),
+].map((el) => renderToString(el).length);
+console.log("rendered", out.join(", "), "characters");
+`,
+  );
+  writeFileSync(
+    join(app, "vite.ssr.config.js"),
+    `import { defineConfig } from "vite";
+export default defineConfig({
+  logLevel: "warn",
+  ssr: { noExternal: ["${NAME}"] },
+  build: { ssr: "src/ssr.js", outDir: "dist-ssr", emptyOutDir: true },
+});
+`,
+  );
+  try {
+    run("npx", ["vite", "build", "-c", "vite.ssr.config.js"], app);
+    console.log(run("node", [join("dist-ssr", "ssr.js")], app).trim());
+  } catch {
+    fail("Server-rendering the package failed.");
+  }
+
+  if (!process.exitCode) console.log(`\n✓ The packed package works in a React ${reactMajor} app.`);
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}
