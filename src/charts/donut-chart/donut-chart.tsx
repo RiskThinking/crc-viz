@@ -295,7 +295,11 @@ export function DonutChart({
       },
       // Hover dimming fades quickly, independent of the intro length.
       animations: { colors: { duration: hoverFadeDuration } },
-      transitions: { active: { animation: { duration: hoverFadeDuration } } },
+      transitions: {
+        active: { animation: { duration: hoverFadeDuration } },
+        // The colour fade above would otherwise also run on every resize and flicker the slices.
+        resize: { animation: { duration: 0 }, animations: { colors: { duration: 0 } } },
+      },
       cutout: "80%",
       layout: { padding: 4 },
       events: ["mousemove", "mouseout", "click", "touchstart", "touchmove"],
