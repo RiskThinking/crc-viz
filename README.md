@@ -432,6 +432,8 @@ npm run storybook
 
 Storybook runs at http://localhost:6006.
 
+`npm test` runs the unit tests and `npm run typecheck` the type check. `npm run check:package -- 18` (or `19`) packs the package, installs it into a throwaway Vite and Tailwind app with that React version, builds the app and server-renders it, the way a user receives it. CI runs it for both.
+
 Chromatic publishes the Storybook on pull requests and on `main`, and comments the preview URL on the pull request. Add `CHROMATIC_PROJECT_TOKEN` as a repository secret before the workflow can publish.
 
 ## Release
