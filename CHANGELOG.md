@@ -6,6 +6,57 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [1.0.0-alpha.4] - 2026-12-18
+
+### Breaking changes
+
+These two changes replace the worker setup of alpha.2 and alpha.3.
+
+- The `@climateriskcommons/crc-viz/maps/vite` helper entry is removed. In a Vite app, import the worker URL in your own code and pass it to `setMapWorkerUrl`: `import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";` then `setMapWorkerUrl(workerUrl);`. Other bundlers are unchanged (see the README).
+- The map no longer imports `maplibre-gl/dist/maplibre-gl.css`. Add `@import "maplibre-gl/dist/maplibre-gl.css";` to your stylesheet, next to the tokens.
+
+### Fixed
+
+- The map loads in Vite's dev server and in a server render with no extra configuration. The package no longer publishes a file that imports a stylesheet or Vite's `?worker&url`, which the dev server could not load when it left the package external: the optimizer failed on the worker import (`[UNLOADABLE_DEPENDENCY]`) and Node failed on `maplibre-gl.css` or on running MapLibre's worker (`self is not defined`).
+
+### Bundle size
+
+Sizes of the library build (`dist`, before a consuming app minifies it), against 0.6.0. The changes in this version do not change them: `maps.js` is the same size as in alpha.3, and the `maps-vite.js` entry that alpha.3 added is gone.
+
+| File | 0.6.0 | 1.0.0-alpha.4 |
+|---|---|---|
+| `maps.js` | 284 KB (139 KB gzipped) | 166 KB (51 KB gzipped) |
+| `charts.js` | 103 KB (29 KB gzipped) | 109 KB (31 KB gzipped) |
+
+`charts.js` is 4 KB larger than the 105 KB listed under 1.0.0-alpha.0, because of the text alternatives, the speedometer's keyboard access and its fixes.
+
+### Internal
+
+- The package check starts Vite's dev server on the packed package (the client dependency optimizer, and a server render with the package left external) and checks that MapLibre's stylesheet is in the built CSS. `CRC_VIZ_OVERRIDES` pins transitive dependencies in its throwaway apps.
+
+## [1.0.0-alpha.3] - 2026-12-18
+
+### Fixed
+
+- `import "@climateriskcommons/crc-viz/maps/vite"` can no longer be dropped from a production build. The package's `sideEffects` list named the removed `setup-worker.ts` and not the new helper, so a bundler could remove the import and leave MapLibre without its worker.
+- A new score on the `SpeedometerChart` moves the needle from where it was. The score-driven text alternatives were counted as a change to the drawing, which rebuilt the gauge and swept the needle up from zero.
+- A hover or focus change on the `SpeedometerChart` no longer counts as a sweep in progress, so a resize just after it keeps the needles in place instead of sweeping them from zero again.
+- A second tap on a `SpeedometerChart` entity's name closes its panel. Focus and hover, which a tap also triggers, were holding it open.
+
+### Internal
+
+- The package check also fails when the built Vite app never passes the MapLibre worker URL to MapLibre.
+
+## [1.0.0-alpha.2] - 2026-12-17
+
+### Breaking changes
+
+- The map no longer imports its MapLibre worker with Vite's `?worker&url`, so it builds with other bundlers too. Tell MapLibre where the worker is once, before the first map renders. In a Vite app, add `import "@climateriskcommons/crc-viz/maps/vite";`. Elsewhere, call the new `setMapWorkerUrl(url)` from `/maps`. Without either, the map cannot start its worker. The README shows how to get the URL in each bundler.
+
+### Internal
+
+- The package check also builds the map with webpack 5.
+
 ## [1.0.0-alpha.1] - 2026-12-17
 
 ### Fixed
@@ -139,6 +190,9 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[1.0.0-alpha.4]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.4
+[1.0.0-alpha.3]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.3
+[1.0.0-alpha.2]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.2
 [1.0.0-alpha.1]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.1
 [1.0.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.0
 [0.6.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.6.0

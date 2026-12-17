@@ -31,6 +31,15 @@ describe("the text alternative", () => {
     expect(container.querySelector("svg")?.getAttribute("aria-label")).toBe("Speedometer. Focus Acme: 30%.");
   });
 
+  test("a new score keeps the same svg, so the needle moves instead of sweeping up from zero", () => {
+    const { container, rerender } = render(<SpeedometerChart focus={focus} />);
+    const svg = container.querySelector("svg");
+    expect(svg).not.toBeNull();
+    rerender(<SpeedometerChart focus={{ ...focus, value: 30 }} />);
+    expect(container.querySelector("svg")).toBe(svg);
+    expect(svg?.getAttribute("aria-label")).toBe("Speedometer. Focus Acme: 30%.");
+  });
+
   test("the gauge is an image, unless a needle is a link", () => {
     const { container, rerender } = render(<SpeedometerChart focus={focus} />);
     expect(container.querySelector("svg")?.getAttribute("role")).toBe("img");
@@ -92,6 +101,29 @@ describe("the panel under an entity's name", () => {
     expect(isShown()).toBe(true);
     act(() => screen.getByRole("button", { name: "Elsewhere" }).focus());
     act(() => void vi.advanceTimersByTime(1000));
+    expect(isShown()).toBe(false);
+  });
+
+  test("a real tap, which focuses and hovers the name first, opens the panel, and a second tap closes it", () => {
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    const tap = () => {
+      fireEvent.pointerDown(entity());
+      fireEvent.mouseEnter(entity().parentElement as HTMLElement);
+      act(() => entity().focus());
+      fireEvent.click(entity());
+    };
+    tap();
+    expect(isShown()).toBe(true);
+    tap();
+    expect(isShown()).toBe(false);
+    expect(entity().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("Enter on the focused name closes the panel that focus opened", () => {
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    act(() => entity().focus());
+    expect(isShown()).toBe(true);
+    fireEvent.click(entity()); // a keyboard activation sends a click with no pointer events
     expect(isShown()).toBe(false);
   });
 

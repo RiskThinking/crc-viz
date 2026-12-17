@@ -115,6 +115,10 @@ export function EntityInfo({
   const rootRef = useRef<HTMLDivElement | null>(null);
   // Set while Escape hands the focus back to the button, which must not reopen the panel.
   const restoringFocus = useRef(false);
+  // Whether the panel was already showing when the pointer went down, before the focus and mouse
+  // events that follow a tap or click open it. A click closes a panel that was showing and opens
+  // one that was not; judged at click time it would always see the panel the tap itself opened.
+  const shownAtPointerDown = useRef<boolean | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMiddle = middleContent !== undefined && middleContent !== null;
   const interactive = !isNoData;
@@ -240,7 +244,23 @@ export function EntityInfo({
           aria-haspopup={popover && interactive ? "true" : undefined}
           // With no panel the block is only text, so there is nothing to act on.
           tabIndex={popover && interactive ? 0 : -1}
-          onClick={() => interactive && popover && setOpen((o) => !o)}
+          onPointerDown={() => {
+            shownAtPointerDown.current = showPanel;
+          }}
+          onClick={() => {
+            if (!interactive || !popover) return;
+            // Without a pointer (Enter or Space on the name) the panel is judged as it is now.
+            const wasShown = shownAtPointerDown.current ?? showPanel;
+            shownAtPointerDown.current = null;
+            if (wasShown) {
+              // Focus and hover would keep it open, so both are cleared.
+              setOpen(false);
+              setHovered(false);
+              setTitleHover(null);
+            } else {
+              setOpen(true);
+            }
+          }}
           style={{
             all: "unset",
             boxSizing: "border-box",

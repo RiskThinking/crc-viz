@@ -1,5 +1,3 @@
-import "maplibre-gl/dist/maplibre-gl.css";
-import "./setup-worker";
 import type { MapGeoJSONFeature } from "maplibre-gl";
 import type { FeatureCollection } from "geojson";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
