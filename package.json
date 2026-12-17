@@ -9,8 +9,7 @@
     "url": "git+https://github.com/RiskThinking/crc-viz.git"
   },
   "sideEffects": [
-    "**/*.css",
-    "./src/maps/crc-map/setup-worker.ts"
+    "**/*.css"
   ],
   "exports": {
     "./charts": {

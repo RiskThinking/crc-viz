@@ -4,8 +4,9 @@ import fs from "node:fs";
 
 const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "package.json"), "utf8"));
 
-// Every dependency stays external: the consuming Vite app resolves them, and
-// handles the MapLibre worker (`?worker&url`) and CSS imports itself.
+// Every dependency stays external: the consuming app resolves them and handles the CSS import
+// itself. No published file uses a bundler-specific import (such as Vite's `?worker&url`), which
+// breaks when the dev server leaves the package external.
 const external = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies),
