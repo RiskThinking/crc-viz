@@ -6,6 +6,12 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [1.0.0-alpha.1] - 2026-12-17
+
+### Fixed
+
+- The `DonutChart` slices no longer flicker when the chart's container is resized. The 150 ms hover colour fade also ran on every resize; a resize now redraws at once.
+
 ## [1.0.0-alpha.0] - 2026-12-17
 
 ### Breaking changes
@@ -133,6 +139,7 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[1.0.0-alpha.1]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.1
 [1.0.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.0
 [0.6.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.6.0
 [0.5.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.5.0
