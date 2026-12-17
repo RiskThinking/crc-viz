@@ -6,6 +6,8 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [1.0.0-alpha.0] - 2026-12-17
+
 ### Breaking changes
 
 The package now exports only the charts and the map. If your code imports a name listed under "Removed exports", it no longer compiles; the rest of this list is changes in behaviour and types. The `@climateriskcommons/crc-viz/maps/source` entry exports the same names as `/maps`. No prop of a component was removed or renamed.
@@ -131,5 +133,6 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[1.0.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.0
 [0.6.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.6.0
 [0.5.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v0.5.0
