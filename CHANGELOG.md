@@ -32,6 +32,7 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 - The base map previews in the Settings panel are WebP images (about 10 KB in all) instead of PNGs (about 95 KB), at the same 240 × 110 pixels and with no visible difference. They are inlined into `maps.js` as base64, so the file drops by 113 KB raw and 85 KB gzipped.
 - A `DonutChart` with no real value left is a grey ring with "No data" in the centre; it used to be empty.
 - `CRCMap` loads the `h3-js` library on demand, only when the data has H3 indices and no geometry, instead of importing it up front. Data without H3 indices never loads it. The first H3 data shown in a page waits briefly for the library to load, and a failed load shows the map's existing "Could not read archive" message.
+- Internal: tests render every chart, and the map, to a string with no DOM, as a server does, so a use of `window` or `document` during render fails the build.
 - Internal: CI runs `npm run typecheck` and `npm test` on every pull request, and the release workflow runs them before packing. New `typecheck` script.
 - Internal: the base map tile and panel styles, and the speedometer's size-step list, are defined once and shared instead of copied between files.
 
