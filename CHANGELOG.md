@@ -6,6 +6,10 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+### Fixed
+
+- The `DonutChart` slices no longer flicker when the chart's container is resized. The 150 ms hover colour fade also ran on every resize; a resize now redraws at once.
+
 ## [1.0.0-alpha.0] - 2026-12-17
 
 ### Breaking changes
