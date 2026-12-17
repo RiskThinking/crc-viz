@@ -8,12 +8,29 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ### Breaking changes
 
-- `h3ToPolygon`, `h3ToHex` and `toFeatureCollection` are no longer exported from `@climateriskcommons/crc-viz/maps`. `CRCMap` still does the same work with them internally, but they are not part of its public API, and they have no replacement. `CRCMap` places records by their H3 index or lat/lon fields itself. It now loads the large `h3-js` library (about 66 KB gzipped) on demand, only for data that has H3 indices and no geometry, so an app that plots no H3 data never downloads it.
+The package now exports only the charts and the map. If your code imports a name listed under "Removed exports", it no longer compiles; the rest of this list is changes in behaviour and types. The `@climateriskcommons/crc-viz/maps/source` entry exports the same names as `/maps`. No prop of a component was removed or renamed.
 
-- The package now exports only the charts and the map, with the types of their props. Everything else that `@climateriskcommons/crc-viz/maps` and `/charts` used to export is internal, with no replacement:
-  - from `/maps`: `formatCompact`, `mergeLayers`, `sortLayers`, the map layer type helpers (`MAP_LAYER_TYPE_META`, `getMapLayerTypeMeta`, `mapLayerTypeFromMvtGeometry`, `refineLayerType`), the hazard colour ramps, the PMTiles helpers (`archiveBounds`, `archiveToLayers`, `usePmtilesProtocol`) and the building blocks of the map's panels (`LayerControl`, `MapLegend`, `MapTooltip`, `SizeLegend`, `MapLoadingBar` and the like). `CRCMap`, `CRCMapView`, `ConfigControl`, `useCRCMapState` and their types stay.
-  - from `/charts`: `densityCurve`, `buildHistogramBars`, `squareRootBinWidth`, `formatValueText`, `DEFAULT_CURVE_COLORS` and `DEFAULT_DONUT_MIN_SHARE_PERCENT`.
-- `CLIMATE_RISK_COLOURS` and `IMPACT_CLIMATE_RISK_COLOURS` (the green to red and pale to dark red ten-colour ramps) stay exported from both `/charts` (for `SpeedometerChart` `segmentColors`) and `/maps` (for a layer's `colorScheme`).
+**Removed exports.** These are internal now, with no replacement. Copy the few lines you need into your app, or ask for the component to do it.
+
+- From `@climateriskcommons/crc-viz/maps`:
+  - `h3ToPolygon`, `h3ToHex` and `toFeatureCollection`. `CRCMap` places records by their H3 index or lat/lon fields itself, so it needs no helper from you.
+  - `formatCompact`, `mergeLayers`, `sortLayers` and the layer type helpers (`MAP_LAYER_TYPE_META`, `getMapLayerTypeMeta`, `mapLayerTypeFromMvtGeometry`, `refineLayerType`).
+  - The PMTiles helpers (`archiveBounds`, `archiveToLayers`, `usePmtilesProtocol`).
+  - The base map style types and helpers (`BaseMapStyle`, `BaseMapUiStyle`, `BaseMapOption`, `getBaseMapUiStyle`, `getBaseMapTooltipStyle`) and `getLabelColour`.
+  - The building blocks of the map's panels: `LayerControl`, `MapLegend`, `MapTooltip`, `SizeLegend`, `MapLoadingBar` and the like.
+- From `@climateriskcommons/crc-viz/charts`: `densityCurve`, `buildHistogramBars`, `squareRootBinWidth`, `formatValueText`, `DEFAULT_CURVE_COLORS` and `DEFAULT_DONUT_MIN_SHARE_PERCENT`.
+
+Still exported: `CRCMap`, `CRCMapView`, `ConfigControl`, `useCRCMapState`, the seven charts, the types of their props, and the two ten-colour ramps `CLIMATE_RISK_COLOURS` and `IMPACT_CLIMATE_RISK_COLOURS`, from `/charts` (for `SpeedometerChart` `segmentColors`), as before, and now also from `/maps` (for a layer's `colorScheme`).
+
+**Behaviour.**
+
+- `CRCMap` loads the large `h3-js` library (about 66 KB gzipped) on demand, only for data that has H3 indices and no geometry, so an app that plots no H3 data never downloads it. The first H3 data in a page waits briefly for the library to load. A bundler that cannot split code, or a page that blocks dynamic imports, needs to allow it; a single-file bundle (such as an IIFE build) includes the library and loads it without a network request.
+- `SpeedometerChart` `ariaLabel` defaults to the name and score of each entity instead of "Speedometer". Pass `ariaLabel="Speedometer"` to keep the old text.
+
+**Types.**
+
+- `DonutChart` `onSliceClick` receives `DonutSlice & { value: number }`. A slice without a value is never drawn, so it never reaches the callback; code that reads `slice.value` as `number | null | undefined` can drop the check.
+- `DonutSlice.value`, `DistributionSeries.values` and `BarLineChart` series `values` now include `undefined` and `NaN` (and `null` where it was not allowed). Code that reads these fields from your own data and expects `number` needs a check; code that only passes data in is unaffected.
 
 ### Added
 
@@ -25,7 +42,6 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ### Changed
 
-- `SpeedometerChart` `ariaLabel` defaults to the name and score of each entity ("Speedometer. Focus Acme: 62%.") instead of "Speedometer".
 - `DistributionSeries.values`, `BarLineChart` series `values` and `DonutSlice.value` also accept `undefined` and `NaN` (and `null` where it was not allowed). A `CurveChart` series' `points` take `CurveInputPoint`.
 - `DonutChart` `onSliceClick` receives `DonutSlice & { value: number }`: a slice without a value is never drawn, so it never reaches the callback.
 - `densityCurve` pools samples above 2,000 values into 4,000 fine bins before estimating, so its cost no longer grows with the sample size. Curves of such samples differ from the exact ones by far less than a pixel; samples of 2,000 or fewer are unchanged.
@@ -42,10 +58,10 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 
 | File | Before | After |
 |---|---|---|
-| `maps.js` | 284 KB (139 KB gzipped) | 172 KB (53 KB gzipped) |
+| `maps.js` | 284 KB (139 KB gzipped) | 166 KB (51 KB gzipped) |
 | `charts.js` | 103 KB (29 KB gzipped) | 105 KB (30 KB gzipped) |
 
-- `maps.js` shrinks by 112 KB raw and 85 KB gzipped. The base map previews in the Settings panel were three PNGs inlined as base64, 127 KB of the file; they are now WebP images of the same size (see Changed).
+- `maps.js` shrinks by 118 KB raw and 88 KB gzipped: 113 KB raw and 85 KB gzipped from the base map previews, the rest from the helpers that are no longer exported. The base map previews in the Settings panel were three PNGs inlined as base64, 127 KB of the file; they are now WebP images of the same size (see Changed).
 - The `h3-js` library is external, so it is not in these figures, but it is in the size of an app that uses the map. `maps.js` used to import it up front; it now imports it on demand (see Breaking changes), which takes about 66 KB gzipped off the app's main bundle when no H3 data is plotted.
 - `charts.js` grows by about 2.5 KB raw and 0.7 KB gzipped: the handling of missing values in the distribution, donut, curve and bar-line charts, the no-data ring on `DonutChart`, and the sliding-window density estimate.
 
