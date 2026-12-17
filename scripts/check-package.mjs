@@ -78,6 +78,7 @@ try {
     `import "./style.css";
 import { createElement as h } from "react";
 import { createRoot } from "react-dom/client";
+import "${NAME}/maps/vite";
 import { CRCMap } from "${NAME}/maps";
 import { BarLineChart, CurveChart, DensityAreaChart, DonutChart, HistogramChart, RidgelineChart, SpeedometerChart } from "${NAME}/charts";
 const box = (child) => h("div", { style: { height: 300 } }, child);
@@ -136,6 +137,52 @@ export default defineConfig({
     console.log(run("node", [join("dist-ssr", "ssr.js")], app).trim());
   } catch {
     fail("Server-rendering the package failed.");
+  }
+
+  step("Build the map with webpack 5, which has no Vite worker import, and pass it the worker URL");
+  const wp = join(work, "webpack-app");
+  mkdirSync(join(wp, "src"), { recursive: true });
+  writeFileSync(
+    join(wp, "package.json"),
+    JSON.stringify({
+      name: "crc-viz-webpack-check",
+      private: true,
+      dependencies: { react: `^${reactMajor}`, "react-dom": `^${reactMajor}` },
+      devDependencies: { webpack: "^5", "webpack-cli": "^6", "css-loader": "^7", "style-loader": "^4" },
+    }),
+  );
+  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], wp);
+  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error", tarball], wp);
+  writeFileSync(
+    join(wp, "src", "main.js"),
+    `import { createElement as h } from "react";
+import { createRoot } from "react-dom/client";
+import { CRCMap, setMapWorkerUrl } from "${NAME}/maps";
+import { BarLineChart } from "${NAME}/charts";
+setMapWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+createRoot(document.getElementById("root")).render([
+  h(CRCMap, { key: "m", source: { type: "FeatureCollection", features: [] } }),
+  h(BarLineChart, { key: "c", categories: ["x"], bars: [{ id: "b", label: "B", values: [1] }] }),
+]);
+`,
+  );
+  writeFileSync(
+    join(wp, "webpack.config.cjs"),
+    `module.exports = {
+  mode: "production",
+  entry: "./src/main.js",
+  output: { path: __dirname + "/dist", filename: "main.js" },
+  module: { rules: [{ test: /\\.css$/, use: ["style-loader", "css-loader"] }] },
+  performance: { hints: false },
+};
+`,
+  );
+  try {
+    run("npx", ["webpack"], wp);
+    const wpFiles = readdirSync(join(wp, "dist"));
+    if (!wpFiles.some((f) => /worker/.test(f) || f.endsWith(".mjs"))) fail("webpack did not emit the MapLibre worker file.");
+  } catch {
+    fail("The webpack build failed.");
   }
 
   if (!process.exitCode) console.log(`\n✓ The packed package works in a React ${reactMajor} app.`);

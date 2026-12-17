@@ -1,3 +1,4 @@
+import "../src/maps/vite";
 import "./preview.css";
 import type { Preview } from "@storybook/react";
 

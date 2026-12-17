@@ -10,13 +10,33 @@ Components are grouped by type, and consumers import only what they use, so unus
 npm install @climateriskcommons/crc-viz
 ```
 
-`react` and `react-dom` (18 or 19) are peer dependencies. The map is built for a Vite app that uses Tailwind CSS v4: it loads the MapLibre worker with Vite's `?worker&url` import, and its markup uses Tailwind classes. Add the tokens and tell Tailwind to scan the package in your main stylesheet:
+`react` and `react-dom` (18 or 19) are peer dependencies. The map's markup uses Tailwind CSS v4 classes, and MapLibre needs the URL of its web worker. Add the tokens and tell Tailwind to scan the package in your main stylesheet:
 
 ```css
 @import "tailwindcss";
 @import "@climateriskcommons/crc-viz/maps/tailwind-tokens.css";
 @source "../node_modules/@climateriskcommons/crc-viz/dist";
 ```
+
+### The MapLibre worker
+
+MapLibre runs in a web worker, and the page has to tell it where that file is. Do this once, before the first map renders. The charts need none of it.
+
+**Vite:** import the helper, which does it for you.
+
+```ts
+import "@climateriskcommons/crc-viz/maps/vite";
+```
+
+**Any other bundler:** pass the URL of `maplibre-gl/dist/maplibre-gl-worker.mjs` to `setMapWorkerUrl`. With webpack 5, Parcel or Rollup (with an asset plugin) the `new URL(...)` form emits the file for you:
+
+```ts
+import { setMapWorkerUrl } from "@climateriskcommons/crc-viz/maps";
+
+setMapWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+```
+
+Where your bundler has no such form, copy the file into your public folder and pass its path, for example `setMapWorkerUrl("/maplibre-gl-worker.mjs")`. The map also imports `maplibre-gl/dist/maplibre-gl.css`, so the bundler needs a CSS loader. The package check builds a webpack 5 app this way on every pull request.
 
 ### Usage
 
@@ -419,7 +439,7 @@ A prop is marked deprecated, in this README and in its type's doc comment, for a
 
 - **Browsers.** Current Chrome, Edge, Firefox and Safari. The minimum is set by the donut chart's container query units (`cqmin`): Chrome and Edge 105, Safari 16, Firefox 110. The map also needs WebGL 2, which MapLibre GL requires.
 - **React.** 18 and 19 (`peerDependencies`). The tests and Storybook run on React 19.
-- **Module format.** ES modules only; there is no CommonJS build. Bundle it with Vite, webpack, esbuild or similar. All dependencies are external, so your app installs them.
+- **Module format.** ES modules only; there is no CommonJS build. Bundle it with Vite, webpack 5 or similar. The map needs its worker URL set once (see [The MapLibre worker](#the-maplibre-worker)); the charts need nothing. All dependencies are external, so your app installs them.
 - **Server rendering.** Every chart and the map render to a string without a DOM (they are tested that way), and draw on the client. Use `typeof window` checks around anything you add that reads the DOM.
 - **Node.** Only needed to develop the package, not to use it: `.nvmrc` pins 24, which CI uses, and the test runner needs 22.12 or newer. There is no `engines` field, so installing the package never fails on the Node version.
 
@@ -432,7 +452,7 @@ npm run storybook
 
 Storybook runs at http://localhost:6006.
 
-`npm test` runs the unit tests and `npm run typecheck` the type check. `npm run check:package -- 18` (or `19`) packs the package, installs it into a throwaway Vite and Tailwind app with that React version, builds the app and server-renders it, the way a user receives it. CI runs it for both.
+`npm test` runs the unit tests and `npm run typecheck` the type check. `npm run check:package -- 18` (or `19`) packs the package, installs it into a throwaway Vite and Tailwind app with that React version, builds the app, server-renders it, and also builds the map with webpack 5, the way a user receives it. CI runs it for both.
 
 Chromatic publishes the Storybook on pull requests and on `main`, and comments the preview URL on the pull request. Add `CHROMATIC_PROJECT_TOKEN` as a repository secret before the workflow can publish.
 

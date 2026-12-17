@@ -21,6 +21,10 @@
       "types": "./dist/types/maps/index.d.ts",
       "import": "./dist/maps.js"
     },
+    "./maps/vite": {
+      "types": "./dist/types/maps/vite.d.ts",
+      "import": "./dist/maps-vite.js"
+    },
     "./maps/source": "./src/maps/index.tsx",
     "./maps/tailwind-tokens.css": "./src/maps/shared/tailwind-tokens.css"
   },

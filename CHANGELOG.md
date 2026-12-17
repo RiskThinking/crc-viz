@@ -6,6 +6,14 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+### Breaking changes
+
+- The map no longer imports its MapLibre worker with Vite's `?worker&url`, so it builds with other bundlers too. Tell MapLibre where the worker is once, before the first map renders. In a Vite app, add `import "@climateriskcommons/crc-viz/maps/vite";`. Elsewhere, call the new `setMapWorkerUrl(url)` from `/maps`. Without either, the map cannot start its worker. The README shows how to get the URL in each bundler.
+
+### Internal
+
+- The package check also builds the map with webpack 5.
+
 ## [1.0.0-alpha.1] - 2026-12-17
 
 ### Fixed
