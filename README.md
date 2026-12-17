@@ -306,7 +306,7 @@ Overlaid histograms built on `BarLineChart`: raw values are binned with a shared
 | `edgePadding` | `number` | Space before the first and after the last bin, in bin widths. Default `0.25`; `0` for flush bars. |
 | `baselineGap` | `number` | Gap in px between the bars and the x axis. Default `3`; `0` for flush bars. |
 
-`buildHistogramBars` and `squareRootBinWidth` are exported for building the same bins on a plain `BarLineChart`. `finiteValues` is exported too: it returns the finite numbers of a `values` array, dropping `null`, `undefined`, `NaN` and `Infinity`, as the distribution charts do.
+A `null`, `undefined`, `NaN` or `Infinity` in a `values` array is ignored, as in the other distribution charts.
 
 #### RidgelineChart
 
@@ -382,7 +382,7 @@ An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, need
 | `focus` | `SpeedometerEntity` | The first entity (required), with the black needle. |
 | `benchmark` | `SpeedometerEntity \| null` | A second entity, with the teal needle. Without one, the gauge has a single needle and `middleLabel` moves above the focus entity. |
 | `middleLabel` | `ReactNode` | Text between the two entities, e.g. `"2050 HORIZON"`. |
-| `segmentColors` | `string[]` | The ten segment colours, low to high. Default: the green to red risk ramp. `IMPACT_CLIMATE_RISK_COLOURS` is the pale to dark red one used for impact scores. |
+| `segmentColors` | `string[]` | The ten segment colours, low to high. Default: the green to red risk ramp. `CLIMATE_RISK_COLOURS` (the default) and `IMPACT_CLIMATE_RISK_COLOURS`, the pale to dark red ramp used for impact scores, are exported from `/charts` and `/maps`. |
 | `segmentValueFormatter` | `(value: string) => string \| number` | Text of each tick label. Default `"0%"` to `"100%"`. |
 | `focusNeedleColor`, `benchmarkNeedleColor` | `string` | Needle colours. Defaults black and `#00ABCD`. |
 | `showTooltip` | `boolean` | Show a tooltip over each needle. Default `true`. |
