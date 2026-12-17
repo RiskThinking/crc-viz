@@ -10,9 +10,13 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 - `h3ToPolygon`, `h3ToHex` and `toFeatureCollection` are no longer exported from `@climateriskcommons/crc-viz/maps`. `CRCMap` still does the same work with them internally, but they are not part of its public API, and they have no replacement. `CRCMap` places records by their H3 index or lat/lon fields itself. It now loads the large `h3-js` library (about 66 KB gzipped) on demand, only for data that has H3 indices and no geometry, so an app that plots no H3 data never downloads it.
 
+- The package now exports only the charts and the map, with the types of their props. Everything else that `@climateriskcommons/crc-viz/maps` and `/charts` used to export is internal, with no replacement:
+  - from `/maps`: `formatCompact`, `mergeLayers`, `sortLayers`, the map layer type helpers (`MAP_LAYER_TYPE_META`, `getMapLayerTypeMeta`, `mapLayerTypeFromMvtGeometry`, `refineLayerType`), the hazard colour ramps, the PMTiles helpers (`archiveBounds`, `archiveToLayers`, `usePmtilesProtocol`) and the building blocks of the map's panels (`LayerControl`, `MapLegend`, `MapTooltip`, `SizeLegend`, `MapLoadingBar` and the like). `CRCMap`, `CRCMapView`, `ConfigControl`, `useCRCMapState` and their types stay.
+  - from `/charts`: `densityCurve`, `buildHistogramBars`, `squareRootBinWidth`, `formatValueText`, `DEFAULT_CURVE_COLORS` and `DEFAULT_DONUT_MIN_SHARE_PERCENT`.
+- `CLIMATE_RISK_COLOURS` and `IMPACT_CLIMATE_RISK_COLOURS` (the green to red and pale to dark red ten-colour ramps) stay exported from both `/charts` (for `SpeedometerChart` `segmentColors`) and `/maps` (for a layer's `colorScheme`).
+
 ### Added
 
-- `finiteValues`, exported: the finite numbers of a `values` array, with `null`, `undefined`, `NaN` and `Infinity` dropped.
 - `CurveInputPoint`, exported: a `CurveChart` point as `points` accepts it, with an `x` or `y` that may be `null`, `undefined` or `NaN`.
 - `DonutChart` `noDataLabel` prop: the centre text when no slice has a value. Default "No data".
 - Stories: "Null, undefined and NaN values" for `DensityAreaChart`, `HistogramChart`, `RidgelineChart`, `BarLineChart` and `DonutChart`, "Null, undefined and NaN coordinates" for `CurveChart`, and `NoData` for `DonutChart`.
