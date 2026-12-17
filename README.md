@@ -150,6 +150,8 @@ Import charts from `@climateriskcommons/crc-viz/charts`: `CurveChart`, `BarLineC
 
 A chart's `unit` is always shown on its value axis: `Title (unit)` is added to the axis title unless the title already mentions the unit (`"Depth (m)"` stays as it is), and a unit without a title shows just `(unit)`. Since 0.5.0 this also applies to `CurveChart` and `BarLineChart`, so an existing chart that passes `unit` and a title now shows "Title (unit)".
 
+**Accessibility.** Every chart has a text alternative for screen readers, set with its `ariaLabel` prop. Without one the chart describes itself: its kind, the axes it plots and the names of its series, ridges or slices ("Bar chart of Rainfall (mm) by Year. 2 series: Baseline, 2050. 12 categories."). Pass your own when the chart sits in a page that says more, for example what the numbers mean for the reader. On `SpeedometerChart` the default gives each entity's name and score, the panel under an entity's name opens when it gets keyboard focus (Tab) and closes with Escape, and a needle that is a link (`needleHref`) is a tab stop with its own name.
+
 `CurveChart` draws one or more line series on a shared x/y plot, with a tooltip, legend and optional reference lines. Give it a parent with a height, because it fills its container.
 
 ```tsx
@@ -392,9 +394,34 @@ An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, need
 | `animationMs` | `number` | Needle sweep in ms; `0` jumps. Default `500`. |
 | `fitHeight` | `boolean` | Also shrink the chart to fit the height of its container, not only the width. The text under the gauge and the hover panels get the size that suits the smaller gauge, so the whole chart shrinks together, but text is never scaled down below its smallest size. Needs a container with a height of its own (fixed, or `100%` of a parent that has one). The gauge does not shrink below 300px wide; a container smaller than that clips it. Default `false`. |
 | `tickFontSize` | `string` | Tick label size, e.g. `"14px"`. Default follows the chart's width, 10px to 20px. |
-| `ariaLabel` | `string` | Aria label of the gauge. Default `Speedometer`. |
+| `ariaLabel` | `string` | Text alternative of the gauge for screen readers. Default: the name and score of each entity, e.g. `Speedometer. Focus Acme: 62%. Benchmark Peers: 48%.` |
 
 `analysis` turns on Velo's hover panel: `{ hrefs: { table?, distribution?, attribution? }, onSelect? }` shows the table, bar-chart and donut icons, which grow and darken on hover, with a caption ("Choose Analysis", then "Table View" and so on) naming the one under the cursor. An icon with no href is left out. A router app passes `onSelect` to navigate itself (the link is then not followed); otherwise the links work as plain anchors. `popover` replaces that panel with your own content. The chart has no router or app state of its own. The gauge is derived from [react-d3-speedometer](https://github.com/palerdot/react-d3-speedometer) (MIT; licence in `src/charts/speedometer-chart/gauge/`).
+
+## Versioning
+
+The package follows [semantic versioning](https://semver.org). The public API is what `@climateriskcommons/crc-viz/maps` and `/charts` export: the components (`CRCMap`, `CRCMapView`, `ConfigControl`, `useCRCMapState` and the charts), the types of their props, and the two risk colour ramps. Anything else in the repository, including files under `src/`, is internal and can change in any release.
+
+**A major version** is needed for:
+- removing or renaming an export, a prop, a prop's accepted value or a field of an exported type;
+- making an optional prop required, or narrowing a type a prop accepts;
+- changing a default so that existing code draws something different (a colour, a size, a tooltip, a sort order, which data is shown);
+- raising a peer dependency range (`react`, `react-dom`) or dropping support for a React version or a browser listed under Supported environments;
+- changing the shape of a callback's argument.
+
+**A minor version** is for new components, props, exports or accepted values, and for a new optional behaviour that is off by default.
+
+**A patch version** is for bug fixes, performance work and visual corrections that make a component match what its documentation already says, and for changes to internals.
+
+A prop is marked deprecated, in this README and in its type's doc comment, for at least one minor version before a major version removes it. Each release lists its breaking changes first in the CHANGELOG.
+
+## Supported environments
+
+- **Browsers.** Current Chrome, Edge, Firefox and Safari. The minimum is set by the donut chart's container query units (`cqmin`): Chrome and Edge 105, Safari 16, Firefox 110. The map also needs WebGL 2, which MapLibre GL requires.
+- **React.** 18 and 19 (`peerDependencies`). The tests and Storybook run on React 19.
+- **Module format.** ES modules only; there is no CommonJS build. Bundle it with Vite, webpack, esbuild or similar. All dependencies are external, so your app installs them.
+- **Server rendering.** Every chart and the map render to a string without a DOM (they are tested that way), and draw on the client. Use `typeof window` checks around anything you add that reads the DOM.
+- **Node.** Only needed to develop the package, not to use it: `.nvmrc` pins 24, which CI uses, and the test runner needs 22.12 or newer. There is no `engines` field, so installing the package never fails on the Node version.
 
 ## Development
 
@@ -404,6 +431,8 @@ npm run storybook
 ```
 
 Storybook runs at http://localhost:6006.
+
+`npm test` runs the unit tests and `npm run typecheck` the type check. `npm run check:package -- 18` (or `19`) packs the package, installs it into a throwaway Vite and Tailwind app with that React version, builds the app and server-renders it, the way a user receives it. CI runs it for both.
 
 Chromatic publishes the Storybook on pull requests and on `main`, and comments the preview URL on the pull request. Add `CHROMATIC_PROJECT_TOKEN` as a repository secret before the workflow can publish.
 

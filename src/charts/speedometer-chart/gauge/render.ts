@@ -123,6 +123,7 @@ export function render({
       ...config,
       needleColor: config.needleColor2 ?? config.needleColor,
       needleHref: config.needleHref2,
+      needleAriaLabel: config.needleAriaLabel2,
       focus: NEEDLE_FOCUS.needle2,
       svg,
       r,
@@ -163,7 +164,8 @@ function renderSVG(container: HTMLElement, config: GaugeConfig): Sel {
     .attr("class", "speedometer")
     .attr("width", width)
     .attr("height", height)
-    .attr("role", "img")
+    // A needle that is a link must stay reachable, and an image's children are not.
+    .attr("role", config.needleHref || config.needleHref2 ? "group" : "img")
     .attr("focusable", "false")
     .attr("aria-label", config.svgAriaLabel)
     .attr("viewBox", `0 0 ${width} ${height}`);
@@ -271,6 +273,7 @@ function renderNeedle({
   pointerWidth,
   needleColor,
   needleHref,
+  needleAriaLabel,
   minAngle,
   focus,
   svg,
@@ -305,6 +308,8 @@ function renderNeedle({
     return pg
       .append("a")
       .attr("href", needleHref)
+      .attr("data-needle", focus)
+      .attr("aria-label", needleAriaLabel ?? null)
       .append("path")
       .attr("d", d)
       .attr("transform", `rotate(${minAngle})`)

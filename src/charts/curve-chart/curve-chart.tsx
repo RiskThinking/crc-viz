@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import {
   Chart as ChartJS,
   Legend,
@@ -62,6 +63,8 @@ export type CurveMarker = { x: number; label: string };
 export type CurveFontSizes = ChartFontSizes;
 
 export type CurveChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   series: CurveSeries[];
   /** X axis scale. Default "linear". */
   xScale?: "log" | "linear";
@@ -145,6 +148,7 @@ export function CurveChart({
   fontSizes,
   legendPosition = "top",
   colorScheme,
+  ariaLabel,
 }: CurveChartProps) {
   const scaleType = xScale;
 
@@ -284,7 +288,12 @@ export function CurveChart({
   }, [markers, tickSize]);
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+    <div
+      style={{ position: "relative", width: "100%", height: "100%" }}
+      {...chartAriaProps(
+        ariaLabel ?? describeChart({ kind: "Line chart", subject: yTitle, by: xTitle, items: series.map((s) => s.label) }),
+      )}
+    >
       <Scatter ref={chartRef} data={data} options={options} plugins={plugins} />
     </div>
   );

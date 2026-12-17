@@ -60,6 +60,9 @@ export type GaugeProps = {
   needleFocus?: NeedleFocus;
   needleHref?: string;
   needleHref2?: string;
+  /** Accessible name of a needle that is a link (`needleHref`). */
+  needleAriaLabel?: string;
+  needleAriaLabel2?: string;
   /** Needle base width in px. */
   pointerWidth?: number;
   ringWidth?: number;
@@ -143,6 +146,8 @@ export const getConfig = ({
     needleColor2: p.needleColor2,
     needleHref: p.needleHref,
     needleHref2: p.needleHref2,
+    needleAriaLabel: p.needleAriaLabel,
+    needleAriaLabel2: p.needleAriaLabel2,
     majorTicks: p.segments,
     customSegmentStops: p.customSegmentStops,
     customSegmentLabels: p.customSegmentLabels,

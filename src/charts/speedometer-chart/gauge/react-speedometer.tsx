@@ -127,6 +127,13 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
   private updateReadings() {
     if (!this.refs_) return;
     this.animatedAt = performance.now();
+    // New scores change the text alternatives, and a move does not redraw the svg.
+    if (this.gaugeDiv) {
+      const svg = d3Select(this.gaugeDiv).select("svg");
+      svg.attr("aria-label", this.props.svgAriaLabel ?? null);
+      svg.select('a[data-needle="needle"]').attr("aria-label", this.props.needleAriaLabel ?? null);
+      svg.select('a[data-needle="needle2"]').attr("aria-label", this.props.needleAriaLabel2 ?? null);
+    }
     // A focus change (hover, from the needle or from the title) only restyles the needles.
     const isNeedleFocused =
       this.config.needleFocus !== (this.props.needleFocus ?? null) || Boolean(this.state.needleFocus);
