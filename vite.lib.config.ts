@@ -4,8 +4,9 @@ import fs from "node:fs";
 
 const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "package.json"), "utf8"));
 
-// Every dependency stays external: the consuming app resolves them, and handles
-// the CSS import itself. `maps-vite` keeps Vite's `?worker&url` import for Vite apps.
+// Every dependency stays external: the consuming app resolves them and handles the CSS import
+// itself. No published file uses a bundler-specific import (such as Vite's `?worker&url`), which
+// breaks when the dev server leaves the package external.
 const external = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies),
@@ -32,7 +33,6 @@ export default defineConfig({
     lib: {
       entry: {
         maps: path.resolve(__dirname, "src/maps/index.tsx"),
-        "maps-vite": path.resolve(__dirname, "src/maps/vite.ts"),
         charts: path.resolve(__dirname, "src/charts/index.ts"),
       },
       formats: ["es"],

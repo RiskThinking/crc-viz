@@ -10,25 +10,31 @@ Components are grouped by type, and consumers import only what they use, so unus
 npm install @climateriskcommons/crc-viz
 ```
 
-`react` and `react-dom` (18 or 19) are peer dependencies. The map's markup uses Tailwind CSS v4 classes, and MapLibre needs the URL of its web worker. Add the tokens and tell Tailwind to scan the package in your main stylesheet:
+`react` and `react-dom` (18 or 19) are peer dependencies. The map's markup uses Tailwind CSS v4 classes. Add MapLibre's stylesheet and the tokens, and tell Tailwind to scan the package, in your main stylesheet:
 
 ```css
 @import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
 @import "@climateriskcommons/crc-viz/maps/tailwind-tokens.css";
 @source "../node_modules/@climateriskcommons/crc-viz/dist";
 ```
 
+No file the package publishes imports a stylesheet or a bundler-specific URL, so it loads in any dev server or server render with no extra configuration. The two things the map needs from your app are the stylesheet above and the worker URL below. The charts need neither.
+
 ### The MapLibre worker
 
-MapLibre runs in a web worker, and the page has to tell it where that file is. Do this once, before the first map renders. The charts need none of it.
+MapLibre runs in a web worker, and the page has to tell it where that file is. In your app's own code, once, before the first map renders, pass the URL of `maplibre-gl/dist/maplibre-gl-worker.mjs` to `setMapWorkerUrl`.
 
-**Vite:** import the helper, which does it for you.
+**Vite:**
 
 ```ts
-import "@climateriskcommons/crc-viz/maps/vite";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { setMapWorkerUrl } from "@climateriskcommons/crc-viz/maps";
+
+setMapWorkerUrl(workerUrl);
 ```
 
-**Any other bundler:** pass the URL of `maplibre-gl/dist/maplibre-gl-worker.mjs` to `setMapWorkerUrl`. With webpack 5, Parcel or Rollup (with an asset plugin) the `new URL(...)` form emits the file for you:
+**webpack 5, Parcel or Rollup (with an asset plugin):** the `new URL(...)` form emits the file for you.
 
 ```ts
 import { setMapWorkerUrl } from "@climateriskcommons/crc-viz/maps";
@@ -36,7 +42,9 @@ import { setMapWorkerUrl } from "@climateriskcommons/crc-viz/maps";
 setMapWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
 ```
 
-Where your bundler has no such form, copy the file into your public folder and pass its path, for example `setMapWorkerUrl("/maplibre-gl-worker.mjs")`. The map also imports `maplibre-gl/dist/maplibre-gl.css`, so the bundler needs a CSS loader. The package check builds a webpack 5 app this way on every pull request.
+**Anywhere else:** copy the file into your public folder and pass its path, for example `setMapWorkerUrl("/maplibre-gl-worker.mjs")`.
+
+With a framework that renders on the server, run this where the browser code runs, or behind a `typeof document !== "undefined"` check. The package check runs Vite's dev server, a production build and a server render, and builds a webpack 5 app, on every pull request.
 
 ### Usage
 
@@ -452,7 +460,7 @@ npm run storybook
 
 Storybook runs at http://localhost:6006.
 
-`npm test` runs the unit tests and `npm run typecheck` the type check. `npm run check:package -- 18` (or `19`) packs the package, installs it into a throwaway Vite and Tailwind app with that React version, builds the app, server-renders it, and also builds the map with webpack 5, the way a user receives it. CI runs it for both.
+`npm test` runs the unit tests and `npm run typecheck` the type check. `npm run check:package -- 18` (or `19`) packs the package, installs it into a throwaway Vite and Tailwind app with that React version, builds the app, starts Vite's dev server, server-renders it, and also builds the map with webpack 5, the way a user receives it. CI runs it for both.
 
 Chromatic publishes the Storybook on pull requests and on `main`, and comments the preview URL on the pull request. Add `CHROMATIC_PROJECT_TOKEN` as a repository secret before the workflow can publish.
 
