@@ -141,7 +141,7 @@ function legendSwatch(colour: string): HTMLCanvasElement {
   return canvas;
 }
 
-const PLUGINS: Plugin[] = [referenceLinesPlugin, legendGapPlugin];
+const PLUGINS = [referenceLinesPlugin, legendGapPlugin] as Plugin<"line">[];
 
 /** Kernel density areas of one or more distributions, as in the Velo risk distribution chart. */
 export function DensityAreaChart({

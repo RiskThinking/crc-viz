@@ -2,7 +2,7 @@ import path from "node:path";
 import { defineConfig } from "vite";
 import fs from "node:fs";
 
-const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "package.json"), "utf8"));
+const pkg = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "package.json"), "utf8"));
 
 // Every dependency stays external: the consuming app resolves them and handles the CSS import
 // itself. No published file uses a bundler-specific import (such as Vite's `?worker&url`), which
@@ -18,27 +18,27 @@ const external = [
 // charts bundle, which contains the gauge.
 const gaugeLicence = fs
   .readFileSync(
-    path.resolve(__dirname, "src/charts/speedometer-chart/gauge/LICENSE-react-d3-speedometer"),
+    path.resolve(import.meta.dirname, "src/charts/speedometer-chart/gauge/LICENSE-react-d3-speedometer"),
     "utf8",
   )
   .trim();
 const chartsBanner = `/*! react-d3-speedometer (derived code in SpeedometerChart)\n\n${gaugeLicence}\n*/`;
 
 export default defineConfig({
-  esbuild: { jsx: "automatic" },
+  oxc: { jsx: { runtime: "automatic" } },
   build: {
     outDir: "dist",
     emptyOutDir: true,
     sourcemap: true,
     lib: {
       entry: {
-        maps: path.resolve(__dirname, "src/maps/index.tsx"),
-        charts: path.resolve(__dirname, "src/charts/index.ts"),
+        maps: path.resolve(import.meta.dirname, "src/maps/index.tsx"),
+        charts: path.resolve(import.meta.dirname, "src/charts/index.ts"),
       },
       formats: ["es"],
       fileName: (_format, entryName) => `${entryName}.js`,
     },
-    rollupOptions: {
+    rolldownOptions: {
       external,
       output: { banner: (chunk) => (chunk.name === "charts" ? chartsBanner : "") },
     },
