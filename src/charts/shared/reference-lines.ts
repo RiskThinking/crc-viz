@@ -11,7 +11,7 @@ export type ReferenceLine = {
   width?: number;
 };
 
-export type ReferenceLinesOptions = {
+type ReferenceLinesOptions = {
   lines?: ReferenceLine[];
   /** Which physical axis the lines are positioned on. Default "x". */
   axis?: "x" | "y";

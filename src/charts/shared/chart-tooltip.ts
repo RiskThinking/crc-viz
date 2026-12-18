@@ -12,7 +12,7 @@ const ATTR = "data-chart-tooltip";
 const KEY_ATTR = "data-chart-tooltip-key";
 const OFFSET = 14;
 
-export type TooltipRow = {
+type TooltipRow = {
   label: string;
   value: number;
   /** Shown in place of the formatted value, e.g. "< 1". The unit still follows it. */
@@ -47,7 +47,7 @@ export type ChartTooltipOptions<TType extends "scatter" | "bar" | "line"> = {
   place?: TooltipPlacer;
 };
 
-export function el<K extends keyof HTMLElementTagNameMap>(
+function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   css: Partial<CSSStyleDeclaration>,
   text?: string,

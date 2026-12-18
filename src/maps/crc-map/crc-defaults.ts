@@ -58,7 +58,7 @@ export const IMPACT_CLIMATE_RISK_COLOURS: readonly string[] = Object.freeze([
  */
 
 /** Risk-factor ramps, copied from Visual Eyes (`HAZARD_COLOURS`). */
-export const HAZARD_COLOURS = {
+const HAZARD_COLOURS = {
   default: [
     "#C4DFEE",
     "#6DAED5",
@@ -124,7 +124,7 @@ export const POINT_COLOURS: readonly string[] = [
  * Hazard families: the icon and colour ramp shared by related hazards, so a
  * hazard states its family once instead of repeating them.
  */
-export const FAMILIES = {
+const FAMILIES = {
   cold: { icon: MdAcUnit, colour: HAZARD_COLOURS.frostFreezeThow },
   cold_spell: { icon: MdSevereCold, colour: HAZARD_COLOURS.frostFreezeThow },
   freezethaw: {
@@ -148,7 +148,7 @@ export const FAMILIES = {
   { icon: IconType; colour: readonly string[] }
 >;
 
-export type HazardFamily = keyof typeof FAMILIES;
+type HazardFamily = keyof typeof FAMILIES;
 
 /**
  * Broad name patterns for fields that are not in `HAZARD_UNIT_SEMANTICS`
@@ -195,7 +195,7 @@ export type HazardInfo = {
  * short phrases condensed from that repo's legend prose, not verbatim. `match` is a last-resort pattern for names that are not the id (e.g.
  * `tx_max_rp25`, `Heat Wave Index`); the longest matching id wins. Dimensionless hazards have unit "" (source: "dimensionless").
  */
-export const HAZARD_UNIT_SEMANTICS: Record<string, HazardInfo> = {
+const HAZARD_UNIT_SEMANTICS: Record<string, HazardInfo> = {
   at: {
     family: "temperature",
     label: "Daily Apparent Temperature",
@@ -753,7 +753,7 @@ export function displayUnit(
 }
 
 /** Family of a hazard: from the table, else the broad name patterns. */
-export function familyFor(
+function familyFor(
   semantics: string | undefined,
   ...names: (string | undefined)[]
 ): HazardFamily | undefined {
@@ -806,7 +806,7 @@ const PERCENTILE_QUALIFIERS = ["max", "mean", "min", "median", "avg"];
 const PERIOD_QUALIFIERS = ["early", "late", "change"];
 
 /** " Late" for a key carrying a period word, else "". Kept on titles like max/min. */
-export function periodSuffix(key: string): string {
+function periodSuffix(key: string): string {
   const words = key.toLowerCase().split(/[^a-z]+/);
   const found = PERIOD_QUALIFIERS.filter((q) => words.includes(q));
   return found.length
@@ -838,7 +838,7 @@ export function percentileTitle(key: string): string {
  * 0–1 fractions shown as 0–100%, coloured by an equal-interval scale. `dcr_score` has
  * its own ramp; the impact metrics share another. Only used with `crcData`.
  */
-export const CRC_RISK_RULES: VisKeyRule[] = [
+const CRC_RISK_RULES: VisKeyRule[] = [
   {
     match: /^dcr_score$/i,
     title: () => "Downside Likelihood",
@@ -906,7 +906,7 @@ export function percentRuleFor(
  * the generic value/depth rules and the score rule, `defaultVisStyle` colours a
  * hazard field by its family (see `familyFor`).
  */
-export const VIS_KEY_RULES: VisKeyRule[] = [
+const VIS_KEY_RULES: VisKeyRule[] = [
   {
     // Generic RTAI value columns, e.g. value_rp25, value_rp100_ssp245. The key
     // is all we know about the data (rp25 is a return period, not a unit), so
@@ -965,7 +965,7 @@ const UNIT_WORD = new RegExp(
  * wins. Single-letter units (m, K, c) only count as a key suffix, see
  * `unitFromKey`; elsewhere they are too ambiguous.
  */
-export function inferUnit(
+function inferUnit(
   ...texts: (string | undefined)[]
 ): string | undefined {
   for (const text of texts) {
@@ -986,7 +986,7 @@ export function inferUnit(
  * { base: "water_level", unit: "m" }, "temp_degc" -> unit "℃". Only a suffix
  * after `_` or `-` counts, and the key must keep a name in front of it.
  */
-export function unitFromKey(
+function unitFromKey(
   key: string,
 ): { base: string; unit: string } | undefined {
   const lower = key.toLowerCase();
@@ -1008,7 +1008,7 @@ export function unitFromKey(
  * "Max Depth" (the unit is shown separately), "depth_rp25" -> "Depth Rp25".
  * A key that is only a unit keeps it.
  */
-export function titleFromKey(key: string): string {
+function titleFromKey(key: string): string {
   return labelledKey(unitFromKey(key)?.base ?? key);
 }
 

@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run knip
 
   # Installs the packed tarball into a throwaway Vite + Tailwind app and builds and server-renders it.
   consumer:
