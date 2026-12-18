@@ -6,6 +6,23 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [1.0.0-alpha.4] - 2026-12-18
+
+### Breaking changes
+
+These two changes replace the worker setup of alpha.2 and alpha.3.
+
+- The `@climateriskcommons/crc-viz/maps/vite` helper entry is removed. In a Vite app, import the worker URL in your own code and pass it to `setMapWorkerUrl`: `import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";` then `setMapWorkerUrl(workerUrl);`. Other bundlers are unchanged (see the README).
+- The map no longer imports `maplibre-gl/dist/maplibre-gl.css`. Add `@import "maplibre-gl/dist/maplibre-gl.css";` to your stylesheet, next to the tokens.
+
+### Fixed
+
+- The map loads in Vite's dev server and in a server render with no extra configuration. The package no longer publishes a file that imports a stylesheet or Vite's `?worker&url`, which the dev server could not load when it left the package external: the optimizer failed on the worker import (`[UNLOADABLE_DEPENDENCY]`) and Node failed on `maplibre-gl.css` or on running MapLibre's worker (`self is not defined`).
+
+### Internal
+
+- The package check starts Vite's dev server on the packed package (the client dependency optimizer, and a server render with the package left external) and checks that MapLibre's stylesheet is in the built CSS. `CRC_VIZ_OVERRIDES` pins transitive dependencies in its throwaway apps.
+
 ## [1.0.0-alpha.3] - 2026-12-18
 
 ### Fixed
@@ -162,6 +179,7 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[1.0.0-alpha.4]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.4
 [1.0.0-alpha.3]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.3
 [1.0.0-alpha.2]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.2
 [1.0.0-alpha.1]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.1
