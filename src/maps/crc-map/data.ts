@@ -71,7 +71,7 @@ function withGeometry(f: Feature, polygonFor: PolygonFor): Feature | null {
 }
 
 /** Builds the polygon of an H3 index; null when it has none. */
-export type PolygonFor = (raw: unknown) => H3Polygon | null;
+type PolygonFor = (raw: unknown) => H3Polygon | null;
 
 /**
  * Normalise GeoJSON (FeatureCollection, Feature, or bare geometry) or plain
@@ -79,7 +79,7 @@ export type PolygonFor = (raw: unknown) => H3Polygon | null;
  * `rows` or `items`) to a FeatureCollection. Records and features without
  * geometry are placed by their H3 index or lat/lon fields; others are dropped.
  */
-export function toFeatureCollectionWith(input: unknown, polygonFor: PolygonFor): FeatureCollection {
+function toFeatureCollectionWith(input: unknown, polygonFor: PolygonFor): FeatureCollection {
   let list: unknown[];
   const obj = input as Record<string, unknown> | null;
   if (Array.isArray(input)) list = input;

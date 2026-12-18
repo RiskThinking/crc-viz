@@ -28,7 +28,7 @@ const NEUTRAL_FILL: Record<MapLayerKind, string> = {
 };
 
 /** Fields read as a confidence value. */
-export const CONFIDENCE_KEY = /confidence/i;
+const CONFIDENCE_KEY = /confidence/i;
 
 /**
  * Points with a confidence key are drawn with a relative radius and a size
@@ -130,7 +130,7 @@ export function contrastPointColours(layers: MapLayer[]): MapLayer[] {
 }
 
 /** Default draw rank: large areas underneath, small marks on top. */
-export const KIND_ORDER: Record<MapLayerKind, number> = {
+const KIND_ORDER: Record<MapLayerKind, number> = {
   polygon: 0,
   h3: 1,
   line: 2,

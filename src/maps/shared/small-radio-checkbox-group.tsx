@@ -2,7 +2,7 @@ import { Checkbox, Radio, RadioGroup } from "@headlessui/react";
 import type { CSSProperties, ReactNode } from "react";
 import { THEME_COLORS } from "./theme";
 
-export type RadioCheckboxItem<T extends string> = {
+type RadioCheckboxItem<T extends string> = {
   label: string;
   value: T;
   icon?: ReactNode;

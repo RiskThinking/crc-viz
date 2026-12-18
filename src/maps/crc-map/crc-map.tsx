@@ -95,7 +95,7 @@ const legendHint = (l: MapLayer) => {
 };
 
 /** 0–1 fraction -> percentage: 0.123 -> "12.3%". */
-export function formatPercent(value: number | string): string {
+function formatPercent(value: number | string): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return String(value);
   return `${Number((n * 100).toFixed(1))}%`;
@@ -153,7 +153,7 @@ const featureKeysOf = (p: Record<string, unknown> | null | undefined) =>
  * containing "province", else the H3 cell index (cell_index, h3, hex_id, ...),
  * which the tooltip shows in hexadecimal. Empty values are skipped.
  */
-export function findNameKey(
+function findNameKey(
   properties: Record<string, unknown> | null | undefined,
 ): string | undefined {
   const keys = Object.keys(properties ?? {}).filter((k) => {

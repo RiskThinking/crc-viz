@@ -5,7 +5,7 @@ import { THEME_COLORS, Z_INDEX } from "./theme";
  * `active`, but only true once it has been on for `showDelay` ms and then held
  * for at least `minShow` ms. Cached pans and fast loads never flash the bar.
  */
-export function useDelayedFlag(active: boolean, showDelay = 150, minShow = 400) {
+function useDelayedFlag(active: boolean, showDelay = 150, minShow = 400) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (active && !shown) {

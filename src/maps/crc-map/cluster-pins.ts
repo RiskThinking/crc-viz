@@ -13,7 +13,7 @@ const PIN_PATH =
   "M125.415 48.6827C125.415 21.7984 101.049 0.00991821 70.9911 0.00991821C41.3575 0.00991821 17.2974 21.209 16.6295 47.5714C16.6096 47.5635 16.5852 47.5635 16.5674 47.5635C16.5541 47.8016 16.5962 48.0417 16.5896 48.2818C16.5874 48.4148 16.5674 48.5497 16.5674 48.6827C16.5674 49.1669 16.634 49.6332 16.6495 50.1114C17.2619 81.7384 57.2327 115.112 70.9911 126.99C109.631 98.9727 120.88 72.9833 124.13 59.1264C124.248 58.6403 124.352 58.1561 124.452 57.6699C124.765 56.1777 124.982 54.8402 125.133 53.6932C125.133 53.6793 125.137 53.6654 125.137 53.6515C125.544 50.4488 125.415 48.6827 125.415 48.6827Z";
 
 /** White on dark pins, black on light ones (same lightness cut-off as Visual Eyes). */
-export const pinLabelColour = (fill: string): string =>
+const pinLabelColour = (fill: string): string =>
   lab(fill).l < 60 ? "#fff" : "#000";
 
 /**
@@ -90,7 +90,7 @@ function drawPin(colour: string, label: string): ImageData | null {
 }
 
 /** Draw and add one pin image (`pin|<colour>|<label>`) unless the map already has it. */
-export function ensurePinImage(map: MapLibreMap, id: string): void {
+function ensurePinImage(map: MapLibreMap, id: string): void {
   if (!id.startsWith(PIN_PREFIX) || map.hasImage(id)) return;
   const [colour, ...rest] = id.slice(PIN_PREFIX.length).split("|");
   const data = drawPin(colour, rest.join("|"));

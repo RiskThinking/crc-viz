@@ -46,7 +46,7 @@ const MAP_OVERLAY_PANEL_BACKDROP_CLASS = "backdrop-blur-[2px]";
  * Light-mode only. Outer drop-shadows clip under map `overflow: hidden` at the
  * chart edges; inset keeps position and stays fully visible.
  */
-export const MAP_OVERLAY_ELEVATION_CLASS =
+const MAP_OVERLAY_ELEVATION_CLASS =
   "shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12),inset_0_1px_2px_rgba(0,0,0,0.06)]";
 
 export function mapOverlayPanelClass(
