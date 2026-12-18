@@ -5,7 +5,7 @@ import type { NeedleHover } from "./gauge/config";
 import { Gauge } from "./gauge/gauge";
 import { CLIMATE_RISK_COLOURS, NEEDLE_FOCUS, type NeedleFocus } from "./gauge/constants";
 import { EntityInfo, MiddleContent, PANEL_SIZE, type TitleHover, infoPadding, panelScale, textScale } from "./speedometer-info";
-import { type Breakpoint, BreakpointContext, breakpointForWidth, isAtLeastFor } from "./use-breakpoint";
+import { type Breakpoint, BreakpointContext, breakpointForWidth, isAtLeastFor, ORDER } from "./use-breakpoint";
 
 export type SpeedometerTooltip = {
   /** Heading. Default: the entity's `description`, else its `label`. */
@@ -87,14 +87,13 @@ export type SpeedometerChartProps = {
   fitHeight?: boolean;
   /** Tick label size. Default follows the chart's width, 10px to 20px. */
   tickFontSize?: string;
-  /** Aria label of the gauge. Default "Speedometer". */
+  /** Text alternative of the gauge for screen readers. Default: the name and score of each entity, e.g. "Speedometer. Focus Acme: 62%. Benchmark Peers: 48%." */
   ariaLabel?: string;
 };
 
 // A stable function, so the default does not look like a changed prop and redraw the gauge.
 // The smallest the gauge gets when fitting a short container: the supported minimum, 300px (a 320px phone with 10px of padding each side).
 const MIN_FIT_WIDTH = 300;
-const ORDER: Breakpoint[] = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"];
 // The text row's height by size step, for the default row (pill, name, score and middle text).
 // Only three sizes exist: xs, sm, and md and up.
 const INFO_HEIGHT = { xs: 79, sm: 106, md: 112 } as const;
@@ -122,6 +121,13 @@ export function formatValueText(value: SpeedometerEntity["value"]): string {
   const n = Number(value);
   if (Number.isNaN(n)) return String(value);
   return n < 1 ? "< 1%" : `${value}%`;
+}
+
+/** The default text alternative: each entity's pill and name, and its score. */
+export function describeSpeedometer(focus: SpeedometerEntity, benchmark?: SpeedometerEntity | null): string {
+  const say = (entity: SpeedometerEntity, fallback: string) =>
+    `${[entity.label, entity.description].filter(Boolean).join(" ") || fallback}: ${formatValueText(entity.value)}.`;
+  return ["Speedometer.", say(focus, "Score"), ...(benchmark ? [say(benchmark, "Benchmark")] : [])].join(" ");
 }
 
 const isTextValue = (value: SpeedometerEntity["value"]) =>
@@ -182,7 +188,7 @@ export function SpeedometerChart({
   animationMs = 500,
   fitHeight = false,
   tickFontSize,
-  ariaLabel = "Speedometer",
+  ariaLabel,
 }: SpeedometerChartProps) {
   const { ref, width, height } = useSize<HTMLDivElement>();
   const [infoUnit, setInfoUnit] = useState(0);
@@ -352,7 +358,9 @@ export function SpeedometerChart({
             textColor="#000"
             needleTransitionDuration={animationMs}
             needleFocus={needleFocus}
-            svgAriaLabel={ariaLabel}
+            svgAriaLabel={ariaLabel ?? describeSpeedometer(focus, benchmark)}
+            needleAriaLabel={`${focus.label ?? "Focus"} needle: ${focus.description ?? formatValueText(focus.value)}`}
+            needleAriaLabel2={`${benchmark?.label ?? "Benchmark"} needle: ${benchmark?.description ?? formatValueText(benchmark?.value)}`}
             // Both flags must be true together for the benchmark needle: when a benchmark is added,
             // `useDualSpeedometer` changes first and the value a render later, and only the flag's
             // change redraws the gauge, so it must not flip before there is a second value.

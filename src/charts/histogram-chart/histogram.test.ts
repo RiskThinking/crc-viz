@@ -67,3 +67,9 @@ test("a non-positive binWidth is ignored", () => {
   });
   expect(result.categories.length).toBeGreaterThan(1);
 });
+
+test("squareRootBinWidth ignores null, undefined and NaN values", () => {
+  expect(squareRootBinWidth([null, ...spread, undefined, Number.NaN])).toBeCloseTo(
+    squareRootBinWidth(spread)!,
+  );
+});

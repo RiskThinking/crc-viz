@@ -24,6 +24,10 @@ jobs:
 
       - run: npm ci
 
+      # A release never ships with a failing typecheck or test.
+      - run: npm run typecheck
+      - run: npm test
+
       # `prepack` builds the library, so the tarball is exactly what is published.
       - name: Pack
         run: |

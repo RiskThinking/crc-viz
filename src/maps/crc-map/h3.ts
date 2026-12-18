@@ -1,4 +1,5 @@
-import { cellToBoundary, isValidCell } from "h3-js";
+// H3 support. h3-js is large, so it is imported on demand (`loadH3`), only for data that has H3
+// indices to draw, never up front.
 
 /**
  * H3 cell index (decimal string/number, or 15-char hex) -> hex string, e.g.
@@ -26,17 +27,25 @@ export function h3ToHex(raw: unknown): string | null {
   }
 }
 
+export type H3Polygon = { type: "Polygon"; coordinates: number[][][] };
+
+/** The two h3-js functions a cell polygon needs. */
+export type H3Api = {
+  cellToBoundary: (cell: string, formatAsGeoJson?: boolean) => number[][];
+  isValidCell: (cell: string) => boolean;
+};
+
 /**
  * GeoJSON polygon ring for an H3 cell index, or null if the index is invalid.
  * An H3 index needs no coordinates of its own: the cell boundary is derived
  * from the index.
  */
-export function h3ToPolygon(
-  raw: unknown,
-): { type: "Polygon"; coordinates: number[][][] } | null {
+export function h3PolygonWith(api: H3Api, raw: unknown): H3Polygon | null {
   const hex = h3ToHex(raw);
-  if (!hex || !isValidCell(hex)) return null;
+  if (!hex || !api.isValidCell(hex)) return null;
   // GeoJSON format: [lng, lat] pairs, already a closed ring (first == last)
-  const ring = cellToBoundary(hex, true);
-  return { type: "Polygon", coordinates: [ring] };
+  return { type: "Polygon", coordinates: [api.cellToBoundary(hex, true)] };
 }
+
+/** Loads h3-js on first use; the consuming bundler splits it into its own chunk. */
+export const loadH3 = (): Promise<H3Api> => import("h3-js");

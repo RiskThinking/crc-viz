@@ -10,13 +10,41 @@ Components are grouped by type, and consumers import only what they use, so unus
 npm install @climateriskcommons/crc-viz
 ```
 
-`react` and `react-dom` (18 or 19) are peer dependencies. The map is built for a Vite app that uses Tailwind CSS v4: it loads the MapLibre worker with Vite's `?worker&url` import, and its markup uses Tailwind classes. Add the tokens and tell Tailwind to scan the package in your main stylesheet:
+`react` and `react-dom` (18 or 19) are peer dependencies. The map's markup uses Tailwind CSS v4 classes. Add MapLibre's stylesheet and the tokens, and tell Tailwind to scan the package, in your main stylesheet:
 
 ```css
 @import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
 @import "@climateriskcommons/crc-viz/maps/tailwind-tokens.css";
 @source "../node_modules/@climateriskcommons/crc-viz/dist";
 ```
+
+No file the package publishes imports a stylesheet or a bundler-specific URL, so it loads in any dev server or server render with no extra configuration. The two things the map needs from your app are the stylesheet above and the worker URL below. The charts need neither.
+
+### The MapLibre worker
+
+MapLibre runs in a web worker, and the page has to tell it where that file is. In your app's own code, once, before the first map renders, pass the URL of `maplibre-gl/dist/maplibre-gl-worker.mjs` to `setMapWorkerUrl`.
+
+**Vite:**
+
+```ts
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { setMapWorkerUrl } from "@climateriskcommons/crc-viz/maps";
+
+setMapWorkerUrl(workerUrl);
+```
+
+**webpack 5, Parcel or Rollup (with an asset plugin):** the `new URL(...)` form emits the file for you.
+
+```ts
+import { setMapWorkerUrl } from "@climateriskcommons/crc-viz/maps";
+
+setMapWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+```
+
+**Anywhere else:** copy the file into your public folder and pass its path, for example `setMapWorkerUrl("/maplibre-gl-worker.mjs")`.
+
+With a framework that renders on the server, run this where the browser code runs, or behind a `typeof document !== "undefined"` check. The package check runs Vite's dev server, a production build and a server render, and builds a webpack 5 app, on every pull request.
 
 ### Usage
 
@@ -55,7 +83,7 @@ const state = useCRCMapState("light");
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `source` | `string \| File \| object` | required | The data to plot. A `.pmtiles` archive (https URL, `pmtiles://` URL, `File` or blob URL), a GeoJSON or JSON file (URL or `File`), or an already-parsed GeoJSON object or array of records. JSON records without geometry are placed by an H3 index field (`h3`, `hex_id`, ...) or by `lat` / `lon` fields. |
+| `source` | `string \| File \| object` | required | The data to plot. A `.pmtiles` archive (https URL, `pmtiles://` URL, `File` or blob URL), a GeoJSON or JSON file (URL or `File`), or an already-parsed GeoJSON object or array of records. JSON records without geometry are placed by an H3 index field (`h3`, `hex_id`, ...) or by `lat` / `lon` fields. The `h3-js` library is loaded only when the data has H3 indices. |
 | `format` | `"pmtiles" \| "geojson" \| "json"` | guessed | Force the format when it can't be guessed from the file name. |
 | `layers` | `({ id: string } & LayerStyle)[]` | none | Per-layer, per-field overrides, matched to the discovered layers by `id`. Unset fields keep their computed defaults. See [Layer style](#layer-style). |
 | `layerOrder` | `string[]` | polygon, h3, line, point | Layer ids in draw order, bottom to top. Layers not listed draw beneath the listed ones, in their inferred order. |
@@ -150,6 +178,8 @@ Import charts from `@climateriskcommons/crc-viz/charts`: `CurveChart`, `BarLineC
 
 A chart's `unit` is always shown on its value axis: `Title (unit)` is added to the axis title unless the title already mentions the unit (`"Depth (m)"` stays as it is), and a unit without a title shows just `(unit)`. Since 0.5.0 this also applies to `CurveChart` and `BarLineChart`, so an existing chart that passes `unit` and a title now shows "Title (unit)".
 
+**Accessibility.** Every chart has a text alternative for screen readers, set with its `ariaLabel` prop. Without one the chart describes itself: its kind, the axes it plots and the names of its series, ridges or slices ("Bar chart of Rainfall (mm) by Year. 2 series: Baseline, 2050. 12 categories."). Pass your own when the chart sits in a page that says more, for example what the numbers mean for the reader. On `SpeedometerChart` the default gives each entity's name and score, the panel under an entity's name opens when it gets keyboard focus (Tab) and closes with Escape, and a needle that is a link (`needleHref`) is a tab stop with its own name.
+
 `CurveChart` draws one or more line series on a shared x/y plot, with a tooltip, legend and optional reference lines. Give it a parent with a height, because it fills its container.
 
 ```tsx
@@ -191,7 +221,7 @@ import { CurveChart } from "@climateriskcommons/crc-viz/charts";
 | Field | Type | Description |
 |---|---|---|
 | `id`, `label` | `string` | Series key and legend label. |
-| `points` | `{ x: number; y: number }[]` | The line's points. |
+| `points` | `{ x: number; y: number }[]` | The line's points. A point whose `x` or `y` is `null`, `undefined` or `NaN` is skipped, and the line joins its neighbours. An empty series shows "Label: No data". |
 | `color` | `string` | Line colour. Overrides `colorScheme`. |
 | `dashed` | `boolean` | Draw the line dashed. |
 
@@ -219,7 +249,7 @@ import { BarLineChart } from "@climateriskcommons/crc-viz/charts";
 | Prop | Type | Description |
 |---|---|---|
 | `categories` | `string[]` | Category labels, shared by every series (required). |
-| `bars` | `BarSeries[]` | Bar series (required): `{ id, label, values, color?, opacity? }`. `values` has one entry per category; `null` leaves a gap. `color` is one colour or an array with one colour per category; `opacity` (0 to 1) makes the bars translucent; `borderColor` and `borderWidth` (px, default 0) outline each bar. |
+| `bars` | `BarSeries[]` | Bar series (required): `{ id, label, values, color?, opacity? }`. `values` has one entry per category; `null`, `undefined` or `NaN` leaves a gap. `color` is one colour or an array with one colour per category; `opacity` (0 to 1) makes the bars translucent; `borderColor` and `borderWidth` (px, default 0) outline each bar. |
 | `lines` | `LineSeries[]` | Lines drawn over the bars: `{ id, label, values, color?, dashed?, stepped?, fill? }`. `stepped` draws a step outline on the bar edges (a histogram outline, e.g. a benchmark); `fill` tints the area under the line. |
 | `orientation` | `"vertical" \| "horizontal"` | Categories on the x axis (default) or the y axis. |
 | `stacked` | `boolean` | Stack the bar series within each category instead of placing them side by side. Lines are never stacked. Default `false`. |
@@ -263,7 +293,7 @@ const series = [
 | Field | Type | Description |
 |---|---|---|
 | `id`, `label` | `string` | Series key and name. |
-| `values` | `number[]` | Raw sample values. An empty array shows the series as "Label: No data". |
+| `values` | `(number \| null \| undefined)[]` | Raw sample values. `null`, `undefined` and `NaN` are ignored, not read as zero. A series with no real values shows as "Label: No data". |
 | `percentile` | `number` | Marked with a vertical line, and shown in the legend entry as "Label: 12 unit". Series sharing a value share a line. |
 | `color` | `string` | Series colour. Defaults to the categorical palette. |
 
@@ -306,7 +336,7 @@ Overlaid histograms built on `BarLineChart`: raw values are binned with a shared
 | `edgePadding` | `number` | Space before the first and after the last bin, in bin widths. Default `0.25`; `0` for flush bars. |
 | `baselineGap` | `number` | Gap in px between the bars and the x axis. Default `3`; `0` for flush bars. |
 
-`buildHistogramBars` and `squareRootBinWidth` are exported for building the same bins on a plain `BarLineChart`.
+A `null`, `undefined`, `NaN` or `Infinity` in a `values` array is ignored, as in the other distribution charts.
 
 #### RidgelineChart
 
@@ -341,7 +371,8 @@ Slices under `minSharePercent` of the total (default 2%) are too thin to see or 
 
 | Prop | Type | Description |
 |---|---|---|
-| `slices` | `DonutSlice[]` | The slices (required): `{ id, label, value, color? }`. Without a `color`, slices take the default categorical palette in order. |
+| `slices` | `DonutSlice[]` | The slices (required): `{ id, label, value, color? }`. Without a `color`, slices take the default categorical palette in order. A `value` that is `null`, `undefined` or `NaN` leaves the slice out; with no real value left the ring is grey and the centre reads `noDataLabel`. |
+| `noDataLabel` | `string` | Centre text when no slice has a value. Default `No data`. |
 | `title` | `string` | Name shown in the centre. Optional. Long names wrap and are cut off with "…" after two lines. |
 | `titleValue` | `string` | Figure under the title, e.g. a score. Optional: leave it out when there is nothing to show, and the centre shows just the name (without the trailing colon on hover). With neither `title` nor `titleValue`, the centre is empty until you hover, and the hovered view drops the dashed rule and entity block. |
 | `label` | `string` | Optional pill above the title, e.g. `"FOCUS:"` or `"BENCHMARK:"`. |
@@ -356,7 +387,7 @@ Slices under `minSharePercent` of the total (default 2%) are too thin to see or 
 | `sliceGap` | `number` | White gap between slices, in px. Default `2`. |
 | `legendGap` | `number` | Space between the ring and the legend, in px. Default `24`. |
 | `animate`, `animationDuration` | `boolean`, `number` | `animate` sweeps the ring in on first render (hovering never replays it). The short hover fade is separate from this and not affected by `animationDuration`. Both are skipped for reduced motion. Default `false`. `animationDuration` is in ms, default `800`. |
-| `onSliceClick` | `(slice: DonutSlice) => void` | Called when a slice or its legend entry is clicked. |
+| `onSliceClick` | `(slice: DonutSlice & { value: number }) => void` | Called when a slice or its legend entry is clicked. Slices without a value are not drawn, so `value` is always a number here. |
 
 ### SpeedometerChart
 
@@ -381,7 +412,7 @@ An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, need
 | `focus` | `SpeedometerEntity` | The first entity (required), with the black needle. |
 | `benchmark` | `SpeedometerEntity \| null` | A second entity, with the teal needle. Without one, the gauge has a single needle and `middleLabel` moves above the focus entity. |
 | `middleLabel` | `ReactNode` | Text between the two entities, e.g. `"2050 HORIZON"`. |
-| `segmentColors` | `string[]` | The ten segment colours, low to high. Default: the green to red risk ramp. `IMPACT_CLIMATE_RISK_COLOURS` is the pale to dark red one used for impact scores. |
+| `segmentColors` | `string[]` | The ten segment colours, low to high. Default: the green to red risk ramp. `CLIMATE_RISK_COLOURS` (the default) and `IMPACT_CLIMATE_RISK_COLOURS`, the pale to dark red ramp used for impact scores, are exported (see [Colours](#colours)). |
 | `segmentValueFormatter` | `(value: string) => string \| number` | Text of each tick label. Default `"0%"` to `"100%"`. |
 | `focusNeedleColor`, `benchmarkNeedleColor` | `string` | Needle colours. Defaults black and `#00ABCD`. |
 | `showTooltip` | `boolean` | Show a tooltip over each needle. Default `true`. |
@@ -391,9 +422,52 @@ An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, need
 | `animationMs` | `number` | Needle sweep in ms; `0` jumps. Default `500`. |
 | `fitHeight` | `boolean` | Also shrink the chart to fit the height of its container, not only the width. The text under the gauge and the hover panels get the size that suits the smaller gauge, so the whole chart shrinks together, but text is never scaled down below its smallest size. Needs a container with a height of its own (fixed, or `100%` of a parent that has one). The gauge does not shrink below 300px wide; a container smaller than that clips it. Default `false`. |
 | `tickFontSize` | `string` | Tick label size, e.g. `"14px"`. Default follows the chart's width, 10px to 20px. |
-| `ariaLabel` | `string` | Aria label of the gauge. Default `Speedometer`. |
+| `ariaLabel` | `string` | Text alternative of the gauge for screen readers. Default: the name and score of each entity, e.g. `Speedometer. Focus Acme: 62%. Benchmark Peers: 48%.` |
 
 `analysis` turns on Velo's hover panel: `{ hrefs: { table?, distribution?, attribution? }, onSelect? }` shows the table, bar-chart and donut icons, which grow and darken on hover, with a caption ("Choose Analysis", then "Table View" and so on) naming the one under the cursor. An icon with no href is left out. A router app passes `onSelect` to navigate itself (the link is then not followed); otherwise the links work as plain anchors. `popover` replaces that panel with your own content. The chart has no router or app state of its own. The gauge is derived from [react-d3-speedometer](https://github.com/palerdot/react-d3-speedometer) (MIT; licence in `src/charts/speedometer-chart/gauge/`).
+
+## Colours
+
+The colour ramps the library uses are exported from both `/charts` and `/maps` (the same arrays from either), so your own charts and UI can match them:
+
+| Export | Colours | Use |
+|---|---|---|
+| `CLIMATE_RISK_COLOURS` | 10, green to red | Risk scores and values. The speedometer's default `segmentColors`, and the map's default for risk values. |
+| `IMPACT_CLIMATE_RISK_COLOURS` | 10, pale to dark red | Impact scores and values. |
+| `HAZARD_COLOURS` | 5 ramps of 7, light to dark | The map's ramp for a hazard: `default` (blue), `wind`, `frostFreezeThaw`, `cyclone` and `heatFire`. The `HazardColourName` type is the union of these keys. |
+
+```ts
+import { CLIMATE_RISK_COLOURS, HAZARD_COLOURS } from "@climateriskcommons/crc-viz/charts";
+
+<SpeedometerChart segmentColors={[...HAZARD_COLOURS.heatFire]} ... />
+```
+
+The arrays are read-only; copy one (`[...HAZARD_COLOURS.wind]`) to pass it as `segmentColors` or a layer's `colorScheme`. Which hazard uses which ramp is not exported.
+
+## Versioning
+
+The package follows [semantic versioning](https://semver.org). The public API is what `@climateriskcommons/crc-viz/maps` and `/charts` export: the components (`CRCMap`, `CRCMapView`, `ConfigControl`, `useCRCMapState` and the charts), the types of their props, and the two risk colour ramps. Anything else in the repository, including files under `src/`, is internal and can change in any release.
+
+**A major version** is needed for:
+- removing or renaming an export, a prop, a prop's accepted value or a field of an exported type;
+- making an optional prop required, or narrowing a type a prop accepts;
+- changing a default so that existing code draws something different (a colour, a size, a tooltip, a sort order, which data is shown);
+- raising a peer dependency range (`react`, `react-dom`) or dropping support for a React version or a browser listed under Supported environments;
+- changing the shape of a callback's argument.
+
+**A minor version** is for new components, props, exports or accepted values, and for a new optional behaviour that is off by default.
+
+**A patch version** is for bug fixes, performance work and visual corrections that make a component match what its documentation already says, and for changes to internals.
+
+A prop is marked deprecated, in this README and in its type's doc comment, for at least one minor version before a major version removes it. Each release lists its breaking changes first in the CHANGELOG.
+
+## Supported environments
+
+- **Browsers.** Current Chrome, Edge, Firefox and Safari. The minimum is set by the donut chart's container query units (`cqmin`): Chrome and Edge 105, Safari 16, Firefox 110. The map also needs WebGL 2, which MapLibre GL requires.
+- **React.** 18 and 19 (`peerDependencies`). The tests and Storybook run on React 19.
+- **Module format.** ES modules only; there is no CommonJS build. Bundle it with Vite, webpack 5 or similar. The map needs its worker URL set once (see [The MapLibre worker](#the-maplibre-worker)); the charts need nothing. All dependencies are external, so your app installs them.
+- **Server rendering.** Every chart and the map render to a string without a DOM (they are tested that way), and draw on the client. Use `typeof window` checks around anything you add that reads the DOM.
+- **Node.** Only needed to develop the package, not to use it: `.nvmrc` pins 24, which CI uses, and the test runner needs 22.12 or newer. There is no `engines` field, so installing the package never fails on the Node version.
 
 ## Development
 
@@ -403,6 +477,8 @@ npm run storybook
 ```
 
 Storybook runs at http://localhost:6006.
+
+`npm test` runs the unit tests and `npm run typecheck` the type check. `npm run check:package -- 18` (or `19`) packs the package, installs it into a throwaway Vite and Tailwind app with that React version, builds the app, starts Vite's dev server, server-renders it, and also builds the map with webpack 5, the way a user receives it. CI runs it for both.
 
 Chromatic publishes the Storybook on pull requests and on `main`, and comments the preview URL on the pull request. Add `CHROMATIC_PROJECT_TOKEN` as a repository secret before the workflow can publish.
 

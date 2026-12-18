@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import {
   BarController,
   BarElement,
@@ -125,16 +126,16 @@ export type BarSeries = {
   borderColor?: string;
   /** Outline width in px. Default 0. A thin white outline separates overlapping bars. */
   borderWidth?: number;
-  /** One value per category, in category order. `null` leaves a gap. */
-  values: (number | null)[];
+  /** One value per category, in category order. A missing value (null, undefined, NaN) leaves a gap. */
+  values: (number | null | undefined)[];
 };
 
 export type LineSeries = {
   id: string;
   label: string;
   color?: string;
-  /** One value per category, in category order. `null` leaves a gap. */
-  values: (number | null)[];
+  /** One value per category, in category order. A missing value (null, undefined, NaN) leaves a gap. */
+  values: (number | null | undefined)[];
   /** Draw the line dashed. */
   dashed?: boolean;
   /**
@@ -148,6 +149,8 @@ export type LineSeries = {
 };
 
 export type BarLineChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   /** Category labels along the category axis, shared by every bar and line series. */
   categories: string[];
   /** Bar series. Several are drawn side by side within each category. */
@@ -397,6 +400,7 @@ export function BarLineChart({
   unit,
   valueDecimals,
   uiStyle = "dark",
+  ariaLabel,
   fontSizes,
   legendPosition = "top",
   colorScheme,
@@ -427,7 +431,7 @@ export function BarLineChart({
       return {
         type: "bar" as const,
         label: s.label,
-        data: s.values,
+        data: s.values.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null)),
         backgroundColor: colour,
         borderColor: s.borderColor ?? colour,
         borderWidth: s.borderWidth ?? 0,
@@ -444,7 +448,7 @@ export function BarLineChart({
       return {
         type: "line" as const,
         label: s.label,
-        data: s.values,
+        data: s.values.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null)),
         indexAxis: horizontal ? ("y" as const) : ("x" as const),
         // A stepped line is drawn by `stepOutlinePlugin`; the dataset still
         // supplies the legend entry, tooltip row and hover.
@@ -663,7 +667,19 @@ export function BarLineChart({
   ]);
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+    <div
+      style={{ position: "relative", width: "100%", height: "100%" }}
+      {...chartAriaProps(
+        ariaLabel ??
+          describeChart({
+            kind: lines.length > 0 ? "Bar and line chart" : "Bar chart",
+            subject: valueTitle,
+            by: categoryTitle,
+            items: [...bars, ...lines].map((s) => s.label),
+            detail: `${categories.length} ${categories.length === 1 ? "category" : "categories"}`,
+          }),
+      )}
+    >
       <Chart
         // Remount on orientation change: Chart.js keeps each dataset's parsed
         // {x, y} values, so swapping axes in place makes them read each other.

@@ -1,3 +1,2 @@
 export * from "./crc-map";
-export * from "./pmtiles-map";
-export * from "./shared";
+export { setMapWorkerUrl } from "./worker";

@@ -1,6 +1,6 @@
 import * as ease from "d3-ease";
 
-export const TRANSITION_NAMES = [
+const TRANSITION_NAMES = [
   "easeLinear",
   "easeQuadIn", "easeQuadOut", "easeQuadInOut",
   "easeCubicIn", "easeCubicOut", "easeCubicInOut",

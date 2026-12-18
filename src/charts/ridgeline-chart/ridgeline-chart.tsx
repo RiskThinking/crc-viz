@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import { bisector } from "d3-array";
 import { color as parseColor } from "d3-color";
 import { scaleLinear } from "d3-scale";
@@ -15,12 +16,15 @@ import {
   GRID_COLOUR,
   GRID_DASH,
   distributionLegendLabel,
+  finiteValues,
   withUnit,
   formatValue,
   renderChartTooltip,
 } from "../shared";
 
 export type RidgelineChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   /** One ridge per series, top to bottom, each a density estimated from its raw `values`. */
   series: DistributionSeries[];
   /** Appended to percentile values in the row labels and the baseline label, e.g. "m" or "days". */
@@ -71,7 +75,8 @@ function useElementSize<T extends HTMLElement>() {
 let measureContext: CanvasRenderingContext2D | null | undefined;
 function textWidth(text: string, fontSize: number): number {
   if (measureContext === undefined) {
-    measureContext = document.createElement("canvas").getContext("2d");
+    measureContext =
+      typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
   }
   if (!measureContext) return text.length * fontSize * 0.6;
   measureContext.font = `400 ${fontSize}px ${FONT_FAMILY}`;
@@ -100,6 +105,7 @@ export function RidgelineChart({
   fontSizes,
   showTooltip = true,
   uiStyle = "dark",
+  ariaLabel,
 }: RidgelineChartProps) {
   // The value axis always carries the unit, unless the title already does.
   const xTitle = withUnit(xTitleProp, unit);
@@ -113,14 +119,18 @@ export function RidgelineChart({
 
   const rows = useMemo(
     () =>
-      series.map((s, index) => ({
-        id: s.id,
-        label: distributionLegendLabel(s, unit),
-        colour: s.color ?? DEFAULT_CURVE_COLORS[index % DEFAULT_CURVE_COLORS.length],
-        percentile: s.percentile,
-        empty: s.values.length === 0,
-        curve: densityCurve(s.values),
-      })),
+      series.map((s, index) => {
+        const finite = finiteValues(s.values);
+        const empty = finite.length === 0;
+        return {
+          id: s.id,
+          label: distributionLegendLabel(s, unit, !empty),
+          colour: s.color ?? DEFAULT_CURVE_COLORS[index % DEFAULT_CURVE_COLORS.length],
+          percentile: s.percentile,
+          empty,
+          curve: empty ? [] : densityCurve(finite),
+        };
+      }),
     [series, unit],
   );
 
@@ -140,10 +150,18 @@ export function RidgelineChart({
     const innerWidth = Math.max(0, width - left - 24); // 24px right margin
     const innerHeight = Math.max(0, height - MARGIN_TOP - bottom);
 
-    const xs = rows.flatMap((r) => r.curve.map((p) => p.x));
-    const domain: [number, number] = xs.length
-      ? [Math.min(...xs), Math.max(...xs)]
-      : [0, 1];
+    // Each curve is already sorted by x ascending, so its endpoints give the range
+    // without allocating a flattened array or spreading it into Math.min/Math.max.
+    let minX = Infinity;
+    let maxX = -Infinity;
+    for (const r of rows) {
+      if (r.curve.length === 0) continue;
+      const first = r.curve[0].x;
+      const last = r.curve[r.curve.length - 1].x;
+      if (first < minX) minX = first;
+      if (last > maxX) maxX = last;
+    }
+    const domain: [number, number] = minX <= maxX ? [minX, maxX] : [0, 1];
     const x = scaleLinear().domain(domain).range([0, innerWidth]);
 
     // The top ridge's peak reaches the top edge; the last baseline is the axis.
@@ -152,7 +170,20 @@ export function RidgelineChart({
     const ridgeHeight = step * peak;
     const y = scaleLinear().domain([0, 100]).range([0, -ridgeHeight]);
     const baselines = rows.map((_, i) => ridgeHeight + i * step);
-    return { left, bottom, innerWidth, innerHeight, x, y, step, ridgeHeight, baselines, labelWidth };
+    const truncatedLabels = rows.map((r) => truncate(r.label, labelWidth, labelSize));
+    return {
+      left,
+      bottom,
+      innerWidth,
+      innerHeight,
+      x,
+      y,
+      step,
+      ridgeHeight,
+      baselines,
+      labelWidth,
+      truncatedLabels,
+    };
   }, [width, height, rows, overlap, labelSize, tickSize, titleSize, xTitle]);
 
   const onMove = (event: React.MouseEvent<SVGSVGElement>) => {
@@ -248,7 +279,10 @@ export function RidgelineChart({
           style={{ display: "block", fontFamily: FONT_FAMILY }}
           onMouseMove={onMove}
           onMouseLeave={() => setHover(null)}
-          role="img"
+          {...chartAriaProps(
+            ariaLabel ??
+              describeChart({ kind: "Ridgeline chart", subject: xTitle, items: series.map((s) => s.label), noun: ["row", "rows"] }),
+          )}
         >
           <defs>
             {rows.map((r, i) => (
@@ -331,7 +365,7 @@ export function RidgelineChart({
                   fill={r.empty ? "#9e9fa2" : "#000"}
                   fontWeight={400}
                 >
-                  {truncate(r.label, layout.labelWidth, labelSize)}
+                  {layout.truncatedLabels[i]}
                   <title>{r.label}</title>
                 </text>
               </g>

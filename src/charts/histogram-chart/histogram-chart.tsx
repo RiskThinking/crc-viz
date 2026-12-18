@@ -1,3 +1,4 @@
+import { describeChart } from "../shared/accessibility";
 import { useMemo } from "react";
 import { BarLineChart, type BarLineChartProps } from "../bar-line-chart";
 import { withUnit } from "../shared";
@@ -9,6 +10,8 @@ export type HistogramChartProps = HistogramOptions &
     xTitle?: string;
     /** Title of the y axis. Default: "Frequency", or "% of values" with `percent`. */
     yTitle?: string;
+    /** Text alternative for screen readers. Default: a summary of the axis and series names. */
+    ariaLabel?: string;
   };
 
 /**
@@ -32,6 +35,7 @@ export function HistogramChart({
   uiStyle,
   edgePadding,
   baselineGap,
+  ariaLabel,
 }: HistogramChartProps) {
   // The value axis always carries the unit, unless the title already does.
   const xTitle = withUnit(xTitleProp, unit);
@@ -62,6 +66,10 @@ export function HistogramChart({
       unit={percent ? "%" : undefined}
       valueDecimals={percent ? 1 : 0}
       uiStyle={uiStyle}
+      ariaLabel={
+        ariaLabel ??
+        describeChart({ kind: "Histogram", subject: xTitle, items: series.map((s) => s.label) })
+      }
     />
   );
 }

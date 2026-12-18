@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 
 import {
-  formatCompact,
   CRCMapView,
   useCRCMapState,
   type ConfigBaseMap,
 } from "../../src/maps";
+import { formatCompact } from "../../src/maps/crc-map/crc-map";
 import { FileDropzone } from "./FileDropzone";
 
 const meta = {

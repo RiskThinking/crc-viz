@@ -16,95 +16,16 @@ import {
   MdWbSunny,
   MdWater,
 } from "react-icons/md";
+import { CLIMATE_RISK_COLOURS, HAZARD_COLOURS, IMPACT_CLIMATE_RISK_COLOURS } from "../../shared/colours";
 import type { FieldInfo, LegendScaleKind, MapLayerStyle } from "./types";
 
-const RISK_COLOURS = [
-  "#5b8f1f",
-  "#67a432",
-  "#8bc34c",
-  "#b2dd80",
-  "#fde064",
-  "#f8c654",
-  "#e99643",
-  "#cc5b38",
-  "#b93e32",
-  "#ad2927",
-] as const;
-
-const IMPACT_RISK_COLOURS = [
-  "#fed6c3",
-  "#feba9a",
-  "#fa9b75",
-  "#fc845f",
-  "#fb5b37",
-  "#ef3b2c",
-  "#e41d24",
-  "#cb181d",
-  "#a50f15",
-  "#67000d",
-] as const;
-
-export const CLIMATE_RISK_COLOURS: readonly string[] = Object.freeze([
-  ...RISK_COLOURS,
-]);
-
-export const IMPACT_CLIMATE_RISK_COLOURS: readonly string[] = Object.freeze([
-  ...IMPACT_RISK_COLOURS,
-]);
+export { CLIMATE_RISK_COLOURS, IMPACT_CLIMATE_RISK_COLOURS };
 
 /**
  * Defaults for RTAI-generated archives, so a layer renders sensibly without
  * styling props. Edit this file to teach the map about a new kind of field.
  */
 
-/** Risk-factor ramps, copied from Visual Eyes (`HAZARD_COLOURS`). */
-export const HAZARD_COLOURS = {
-  default: [
-    "#C4DFEE",
-    "#6DAED5",
-    "#4A98C9",
-    "#2F7FBC",
-    "#1764AB",
-    "#094A91",
-    "#08306B",
-  ],
-  wind: [
-    "#D6CCE0",
-    "#BD9DDD",
-    "#A47BCC",
-    "#905DC0",
-    "#7B40B5",
-    "#62328F",
-    "#48256A",
-  ],
-  frostFreezeThow: [
-    "#CDEEF4",
-    "#94E0F0",
-    "#5ED1E8",
-    "#29C2E0",
-    "#189AB4",
-    "#087186",
-    "#04414E",
-  ],
-  cyclone: [
-    "#E4DFDD",
-    "#C3B4AC",
-    "#A99489",
-    "#8E7467",
-    "#766156",
-    "#5F4D45",
-    "#4C382F",
-  ],
-  heatFire: [
-    "#F2E5D9",
-    "#F6BD98",
-    "#EF834D",
-    "#EC5C27",
-    "#CE3812",
-    "#A72511",
-    "#81160E",
-  ],
-} as const satisfies Record<string, readonly string[]>;
 
 /**
  * Candidate fills for point layers: saturated mid-tones that read on a light
@@ -124,12 +45,12 @@ export const POINT_COLOURS: readonly string[] = [
  * Hazard families: the icon and colour ramp shared by related hazards, so a
  * hazard states its family once instead of repeating them.
  */
-export const FAMILIES = {
-  cold: { icon: MdAcUnit, colour: HAZARD_COLOURS.frostFreezeThow },
-  cold_spell: { icon: MdSevereCold, colour: HAZARD_COLOURS.frostFreezeThow },
+const FAMILIES = {
+  cold: { icon: MdAcUnit, colour: HAZARD_COLOURS.frostFreezeThaw },
+  cold_spell: { icon: MdSevereCold, colour: HAZARD_COLOURS.frostFreezeThaw },
   freezethaw: {
     icon: MdDeviceThermostat,
-    colour: HAZARD_COLOURS.frostFreezeThow,
+    colour: HAZARD_COLOURS.frostFreezeThaw,
   },
   cyclone: { icon: MdCyclone, colour: HAZARD_COLOURS.cyclone },
   fire: { icon: MdLocalFireDepartment, colour: HAZARD_COLOURS.heatFire },
@@ -148,7 +69,7 @@ export const FAMILIES = {
   { icon: IconType; colour: readonly string[] }
 >;
 
-export type HazardFamily = keyof typeof FAMILIES;
+type HazardFamily = keyof typeof FAMILIES;
 
 /**
  * Broad name patterns for fields that are not in `HAZARD_UNIT_SEMANTICS`
@@ -195,7 +116,7 @@ export type HazardInfo = {
  * short phrases condensed from that repo's legend prose, not verbatim. `match` is a last-resort pattern for names that are not the id (e.g.
  * `tx_max_rp25`, `Heat Wave Index`); the longest matching id wins. Dimensionless hazards have unit "" (source: "dimensionless").
  */
-export const HAZARD_UNIT_SEMANTICS: Record<string, HazardInfo> = {
+const HAZARD_UNIT_SEMANTICS: Record<string, HazardInfo> = {
   at: {
     family: "temperature",
     label: "Daily Apparent Temperature",
@@ -649,6 +570,20 @@ export const HAZARD_UNIT_SEMANTICS: Record<string, HazardInfo> = {
   },
 };
 
+const HAZARD_ENTRIES: (HazardInfo & { id: string })[] = Object.entries(
+  HAZARD_UNIT_SEMANTICS,
+).map(([id, info]) => ({ id, ...info }));
+
+const HAZARD_BY_SEMANTICS = new Map<string, HazardInfo & { id: string }>();
+for (const h of HAZARD_ENTRIES) {
+  const sem = h.semantics?.toLowerCase();
+  if (sem && !HAZARD_BY_SEMANTICS.has(sem)) HAZARD_BY_SEMANTICS.set(sem, h);
+}
+
+const HAZARD_BY_LENGTH = [...HAZARD_ENTRIES].sort(
+  (x, y) => y.id.length - x.id.length,
+);
+
 /**
  * The hazard a layer describes: an exact value_semantics, then an exact id
  * (visKey, layer id), then the loose `match` patterns, longest id first so
@@ -660,15 +595,25 @@ export function hazardFor(
   ...names: (string | undefined)[]
 ): (HazardInfo & { id: string }) | undefined {
   const sem = semantics?.trim().toLowerCase();
-  const entries = Object.entries(HAZARD_UNIT_SEMANTICS);
-  const byLength = [...entries].sort((x, y) => y[0].length - x[0].length);
-  const hit =
-    (sem && entries.find(([, h]) => h.semantics?.toLowerCase() === sem)) ||
-    entries.find(([id]) => names.some((n) => n?.toLowerCase() === id)) ||
-    [semantics, names.filter(Boolean).join(" ")]
-      .map((text) => text && byLength.find(([, h]) => h.match?.test(text)))
-      .find(Boolean);
-  return hit ? { id: hit[0], ...hit[1] } : undefined;
+  if (sem) {
+    const bySem = HAZARD_BY_SEMANTICS.get(sem);
+    if (bySem) return bySem;
+  }
+  // Several names can each be an id; the table's own order decides which hazard wins, as it always has.
+  const lowered = names.flatMap((n) => (n ? [n.toLowerCase()] : []));
+  if (lowered.length) {
+    const byId = HAZARD_ENTRIES.find((h) => lowered.includes(h.id));
+    if (byId) return byId;
+  }
+  if (semantics) {
+    const bySemMatch = HAZARD_BY_LENGTH.find((h) => h.match?.test(semantics));
+    if (bySemMatch) return bySemMatch;
+  }
+  const joined = names.filter(Boolean).join(" ");
+  if (joined) {
+    return HAZARD_BY_LENGTH.find((h) => h.match?.test(joined));
+  }
+  return undefined;
 }
 
 /**
@@ -729,7 +674,7 @@ export function displayUnit(
 }
 
 /** Family of a hazard: from the table, else the broad name patterns. */
-export function familyFor(
+function familyFor(
   semantics: string | undefined,
   ...names: (string | undefined)[]
 ): HazardFamily | undefined {
@@ -782,7 +727,7 @@ const PERCENTILE_QUALIFIERS = ["max", "mean", "min", "median", "avg"];
 const PERIOD_QUALIFIERS = ["early", "late", "change"];
 
 /** " Late" for a key carrying a period word, else "". Kept on titles like max/min. */
-export function periodSuffix(key: string): string {
+function periodSuffix(key: string): string {
   const words = key.toLowerCase().split(/[^a-z]+/);
   const found = PERIOD_QUALIFIERS.filter((q) => words.includes(q));
   return found.length
@@ -814,7 +759,7 @@ export function percentileTitle(key: string): string {
  * 0–1 fractions shown as 0–100%, coloured by an equal-interval scale. `dcr_score` has
  * its own ramp; the impact metrics share another. Only used with `crcData`.
  */
-export const CRC_RISK_RULES: VisKeyRule[] = [
+const CRC_RISK_RULES: VisKeyRule[] = [
   {
     match: /^dcr_score$/i,
     title: () => "Downside Likelihood",
@@ -882,7 +827,7 @@ export function percentRuleFor(
  * the generic value/depth rules and the score rule, `defaultVisStyle` colours a
  * hazard field by its family (see `familyFor`).
  */
-export const VIS_KEY_RULES: VisKeyRule[] = [
+const VIS_KEY_RULES: VisKeyRule[] = [
   {
     // Generic RTAI value columns, e.g. value_rp25, value_rp100_ssp245. The key
     // is all we know about the data (rp25 is a return period, not a unit), so
@@ -941,7 +886,7 @@ const UNIT_WORD = new RegExp(
  * wins. Single-letter units (m, K, c) only count as a key suffix, see
  * `unitFromKey`; elsewhere they are too ambiguous.
  */
-export function inferUnit(
+function inferUnit(
   ...texts: (string | undefined)[]
 ): string | undefined {
   for (const text of texts) {
@@ -962,7 +907,7 @@ export function inferUnit(
  * { base: "water_level", unit: "m" }, "temp_degc" -> unit "℃". Only a suffix
  * after `_` or `-` counts, and the key must keep a name in front of it.
  */
-export function unitFromKey(
+function unitFromKey(
   key: string,
 ): { base: string; unit: string } | undefined {
   const lower = key.toLowerCase();
@@ -984,7 +929,7 @@ export function unitFromKey(
  * "Max Depth" (the unit is shown separately), "depth_rp25" -> "Depth Rp25".
  * A key that is only a unit keeps it.
  */
-export function titleFromKey(key: string): string {
+function titleFromKey(key: string): string {
   return labelledKey(unitFromKey(key)?.base ?? key);
 }
 
@@ -1095,7 +1040,8 @@ export function defaultVisStyle(
     )
     .map(([key]) => key)
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const [valueRule, depthRule, percentileRule, ...scoreRules] = VIS_KEY_RULES;
+  // The three rules above, in order. (Percentile keys such as perc_95 are titled in crc-map.tsx.)
+  const [valueRule, depthRule, scoreRule] = VIS_KEY_RULES;
   const byRule = (rules: VisKeyRule[]): MapLayerStyle | undefined => {
     for (const rule of rules) {
       const visKey = numeric.find((key) => rule.match.test(key));
@@ -1119,7 +1065,7 @@ export function defaultVisStyle(
       const family = familyFor(undefined, key);
       if (family) {
         // A depth/value column keeps its own title ("Depth (RP25)") and unit.
-        const generic = [valueRule, depthRule, percentileRule].find((r) =>
+        const generic = [valueRule, depthRule, scoreRule].find((r) =>
           r.match.test(key),
         );
         return {
@@ -1196,7 +1142,7 @@ export function defaultVisStyle(
   return (
     (crcData ? byRule(CRC_RISK_RULES) : undefined) ??
     byHazard() ??
-    byRule([valueRule, depthRule, percentileRule, ...scoreRules]) ??
+    byRule([valueRule, depthRule, scoreRule]) ??
     byUnitSuffix() ??
     byHint() ??
     {}

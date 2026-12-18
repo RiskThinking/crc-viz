@@ -41,6 +41,7 @@ export function update({
   config,
   useDualSpeedometer,
   isNeedleFocused,
+  snap = false,
 }: {
   refs: GaugeRefs;
   newValue: number;
@@ -48,6 +49,8 @@ export function update({
   config: GaugeConfig;
   useDualSpeedometer: boolean;
   isNeedleFocused: boolean;
+  /** Put the needles straight at their values, with no sweep (a redraw after a resize). */
+  snap?: boolean;
 }) {
   const { needleFocus } = config;
   const scale = configureScale(config);
@@ -64,32 +67,26 @@ export function update({
   const shadow1 = needleFocus === NEEDLE_FOCUS.needle ? FOCUSED_SHADOW_1 : null;
   const shadow2 = needleFocus === NEEDLE_FOCUS.needle2 ? FOCUSED_SHADOW_2 : null;
 
+  // A selection that moves the needle: a transition, or the selection itself when snapping.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const move = (sel: any) => (snap ? sel : sel?.transition().duration(duration).ease(ease));
   const angle = angleOf(newValue);
   const opacity = isValidNumber(newValue) ? dim1 : 0;
-  refs.pointer
-    ?.transition()
-    .duration(duration)
-    .ease(ease)
-    .attr("transform", `rotate(${angle})`)
+  move(refs.pointer)
+    ?.attr("transform", `rotate(${angle})`)
     .style("opacity", opacity)
     .style("filter", shadow1 as string);
-  refs.pointerBase
-    ?.transition()
-    .duration(duration)
-    .ease(ease)
-    .attr("transform", `rotate(${angle + 90})`)
+  move(refs.pointerBase)
+    ?.attr("transform", `rotate(${angle + 90})`)
     .style("opacity", opacity);
 
   if (useDualSpeedometer) {
     const opacity2 = isValidNumber(newValue2) ? dim2 : 0;
-    refs.pointer2
-      ?.transition()
-      .duration(duration)
-      .ease(ease)
-      .attr("transform", `rotate(${angleOf(newValue2)})`)
+    move(refs.pointer2)
+      ?.attr("transform", `rotate(${angleOf(newValue2)})`)
       .style("opacity", opacity2)
       .style("filter", shadow2 as string);
-    refs.pointer2Base?.transition().duration(duration).ease(ease).style("opacity", opacity2);
+    move(refs.pointer2Base)?.style("opacity", opacity2);
   }
 
   refs.arcs.attr("fill", (d: number, i: number) => segmentColour(config, d, i));
@@ -126,6 +123,7 @@ export function render({
       ...config,
       needleColor: config.needleColor2 ?? config.needleColor,
       needleHref: config.needleHref2,
+      needleAriaLabel: config.needleAriaLabel2,
       focus: NEEDLE_FOCUS.needle2,
       svg,
       r,
@@ -166,7 +164,8 @@ function renderSVG(container: HTMLElement, config: GaugeConfig): Sel {
     .attr("class", "speedometer")
     .attr("width", width)
     .attr("height", height)
-    .attr("role", "img")
+    // A needle that is a link must stay reachable, and an image's children are not.
+    .attr("role", config.needleHref || config.needleHref2 ? "group" : "img")
     .attr("focusable", "false")
     .attr("aria-label", config.svgAriaLabel)
     .attr("viewBox", `0 0 ${width} ${height}`);
@@ -274,6 +273,7 @@ function renderNeedle({
   pointerWidth,
   needleColor,
   needleHref,
+  needleAriaLabel,
   minAngle,
   focus,
   svg,
@@ -308,6 +308,8 @@ function renderNeedle({
     return pg
       .append("a")
       .attr("href", needleHref)
+      .attr("data-needle", focus)
+      .attr("aria-label", needleAriaLabel ?? null)
       .append("path")
       .attr("d", d)
       .attr("transform", `rotate(${minAngle})`)

@@ -47,3 +47,19 @@ test("densityCurve ignores non-finite samples instead of dropping the curve", ()
   expect(densityCurve([...values, NaN, Infinity, -Infinity])).toEqual(densityCurve(values));
   expect(densityCurve([NaN, Infinity])).toEqual([]);
 });
+
+test("densityCurve returns empty when all values are negative", () => {
+  expect(densityCurve([-10, -5, -2, -1])).toEqual([]);
+});
+
+test("densityCurve matches a brute-force Gaussian kernel sum", () => {
+  // The curve only sums kernels within 6 standard deviations; it must agree with the full sum.
+  const values = Array.from({ length: 300 }, (_, i) => 40 + 15 * Math.sin(i * 1.7) + (i % 7));
+  const curve = densityCurve(values);
+  const bandwidth = silvermanBandwidth(values);
+  const raw = curve.map(({ x }) =>
+    values.reduce((sum, v) => sum + Math.exp(-0.5 * ((x - v) / bandwidth) ** 2), 0),
+  );
+  const peak = Math.max(...raw);
+  curve.forEach((point, i) => expect(point.y).toBeCloseTo((raw[i] / peak) * 100, 4));
+});

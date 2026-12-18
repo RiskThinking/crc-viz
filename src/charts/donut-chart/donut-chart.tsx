@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import { ArcElement, Chart as ChartJS, DoughnutController, type ChartOptions } from "chart.js";
 import { color as parseColor } from "d3-color";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -18,8 +19,11 @@ export type DonutSlice = {
   id: string;
   /** Legend and centre-text name. */
   label: string;
-  /** The slice's value, in the chart's unit (a percentage by default). Slices are sized by their share of the total. */
-  value: number;
+  /**
+   * The slice's value, in the chart's unit (a percentage by default). Slices are sized by their share of the total.
+   * A missing value (null, undefined, NaN) leaves the slice out; when no slice has a value the ring shows `noDataLabel`.
+   */
+  value: number | null | undefined;
   /** Slice colour. Default: the default categorical palette, in order. */
   color?: string;
 };
@@ -48,6 +52,8 @@ export type DonutFontSizes = Pick<ChartFontSizes, "legend"> & {
 };
 
 export type DonutChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   slices: DonutSlice[];
   /** Name shown in the centre of the ring, e.g. the entity or portfolio. Optional. */
   title?: string;
@@ -55,6 +61,8 @@ export type DonutChartProps = {
   titleValue?: string;
   /** Optional pill above the title, e.g. "Focus:" or "Benchmark:". */
   label?: string;
+  /** Centre text when no slice has a value, in place of `titleValue`. Default "No data". */
+  noDataLabel?: string;
   /** Line shown above the hovered slice's name. Default "Attribution from". */
   hoverCaption?: string;
   /**
@@ -97,10 +105,10 @@ export type DonutChartProps = {
   /** Length of the intro animation in ms. Default 800. */
   animationDuration?: number;
   /** Called when a slice or its legend entry is clicked. */
-  onSliceClick?: (slice: DonutSlice) => void;
+  onSliceClick?: (slice: DonutSlice & { value: number }) => void;
 };
 
-export const DEFAULT_DONUT_MIN_SHARE_PERCENT = 2;
+const DEFAULT_DONUT_MIN_SHARE_PERCENT = 2;
 
 const OTHERS_ID = "__others__";
 
@@ -119,6 +127,21 @@ function formatSliceValue(value: number, decimals: number, unit: string): string
     return `<${formatValue(10 ** -decimals, decimals)}${unit}`;
   }
   return `${formatValue(value, decimals)}${unit}`;
+}
+
+/** What the ring shows, as text: the drawn slices (small ones merged into "Others") and the centre. */
+function summarize(
+  drawn: readonly { label: string; value: number }[],
+  unit: string,
+  decimals: number,
+  centre: readonly (string | undefined)[],
+): string {
+  return describeChart({
+    kind: "Donut chart",
+    items: drawn.map((s) => `${s.label} ${formatSliceValue(s.value, decimals, unit)}`),
+    noun: ["slice", "slices"],
+    detail: centre.filter(Boolean).join(" ") || undefined,
+  });
 }
 
 function prefersReducedMotion(): boolean {
@@ -145,11 +168,14 @@ const ellipsis: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
+const NO_DATA_RING = "#e5e7eb";
+
 export function DonutChart({
   slices,
   title,
   titleValue,
   label,
+  noDataLabel = "No data",
   hoverCaption = "Attribution from",
   minSharePercent = DEFAULT_DONUT_MIN_SHARE_PERCENT,
   othersLabel = "Others",
@@ -164,6 +190,7 @@ export function DonutChart({
   animate = false,
   animationDuration = 800,
   onSliceClick,
+  ariaLabel,
 }: DonutChartProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   // Only the first draw animates. The sweep starts when the chart is created, so
@@ -177,10 +204,18 @@ export function DonutChart({
   }, []);
 
   const visible = useMemo(() => {
-    const coloured = slices.map((slice, i) => ({
-      ...slice,
-      color: slice.color ?? DEFAULT_CURVE_COLORS[i % DEFAULT_CURVE_COLORS.length],
-    }));
+    // Missing values are left out; colours still follow the slice's place in the input.
+    const coloured = slices.flatMap((slice, i) =>
+      typeof slice.value === "number" && Number.isFinite(slice.value)
+        ? [
+            {
+              ...slice,
+              value: slice.value,
+              color: slice.color ?? DEFAULT_CURVE_COLORS[i % DEFAULT_CURVE_COLORS.length],
+            },
+          ]
+        : [],
+    );
     const total = coloured.reduce((sum, s) => sum + Math.max(0, s.value), 0);
     const keep = (s: { value: number }) =>
       total > 0 && (Math.max(0, s.value) / total) * 100 >= minSharePercent;
@@ -201,6 +236,8 @@ export function DonutChart({
       : kept;
   }, [slices, minSharePercent, othersLabel]);
 
+  // Nothing to draw: a plain grey ring and a "No data" centre.
+  const noData = visible.length === 0;
   const hovered = visible.find((s) => s.id === hoveredId) ?? null;
   // Everything keys off the slice that is actually on screen, so a hovered id that
   // has since gone (slices changed, or it merged into "Others") dims nothing.
@@ -212,6 +249,20 @@ export function DonutChart({
   const data = useMemo(() => {
     const dim = (s: { id: string; color: string }) =>
       activeId && activeId !== s.id ? withOpacity(s.color, 0.3) : s.color;
+    if (noData) {
+      return {
+        labels: [],
+        datasets: [
+          {
+            data: [1],
+            backgroundColor: [NO_DATA_RING],
+            borderWidth: 0,
+            hoverBackgroundColor: [NO_DATA_RING],
+            hoverOffset: 0,
+          },
+        ],
+      };
+    }
     return {
       labels: visible.map((s) => s.label),
       datasets: [
@@ -229,7 +280,7 @@ export function DonutChart({
         },
       ],
     };
-  }, [visible, activeId, sliceGap, cornerRadius]);
+  }, [visible, noData, activeId, sliceGap, cornerRadius]);
 
   const options = useMemo<ChartOptions<"doughnut">>(() => {
     const hoverFadeDuration = () => (prefersReducedMotion() ? 0 : 150);
@@ -244,7 +295,11 @@ export function DonutChart({
       },
       // Hover dimming fades quickly, independent of the intro length.
       animations: { colors: { duration: hoverFadeDuration } },
-      transitions: { active: { animation: { duration: hoverFadeDuration } } },
+      transitions: {
+        active: { animation: { duration: hoverFadeDuration } },
+        // The colour fade above would otherwise also run on every resize and flicker the slices.
+        resize: { animation: { duration: 0 }, animations: { colors: { duration: 0 } } },
+      },
       cutout: "80%",
       layout: { padding: 4 },
       events: ["mousemove", "mouseout", "click", "touchstart", "touchmove"],
@@ -313,6 +368,9 @@ export function DonutChart({
       }}
     >
       <div
+        // Only the ring is the image: the legend's entries are buttons and stay reachable.
+        // The summary follows the ring: no slices and no score when it shows "No data".
+        {...chartAriaProps(ariaLabel ?? summarize(visible, unit, valueDecimals, noData ? [title] : [title, titleValue]))}
         // Chart.js doesn't report the pointer leaving the canvas, so clear it here.
         onMouseLeave={() => setHoveredId(null)}
         style={{
@@ -446,7 +504,18 @@ export function DonutChart({
                     {title}
                   </div>
                 ) : null}
-                {titleValue ? (
+                {noData ? (
+                  <div
+                    style={{
+                      fontSize: size("title", 14, 3.6),
+                      fontWeight: 600,
+                      color: "#595a5a",
+                      marginTop: 4,
+                    }}
+                  >
+                    {noDataLabel}
+                  </div>
+                ) : titleValue ? (
                   <div
                     style={{
                       fontSize: size("titleValue", 44, 11),

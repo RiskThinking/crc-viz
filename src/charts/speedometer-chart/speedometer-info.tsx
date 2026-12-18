@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FONT_FAMILY } from "../shared";
 import { type Breakpoint, useBreakpoint } from "./use-breakpoint";
 
@@ -105,14 +105,39 @@ export function EntityInfo({
   style,
 }: EntityInfoProps) {
   const { isAtLeast } = useBreakpoint();
+  // Three things keep the panel showing: the pointer over the block, keyboard focus inside it, and
+  // a click that pinned it open. Each ends on its own events, so the pointer leaving never hides a
+  // panel the keyboard still holds, and the reverse. The refs mirror the state for the timers.
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
+  const hoveredRef = useRef(false);
+  const focusedRef = useRef(false);
+  const setHover = (value: boolean) => {
+    hoveredRef.current = value;
+    setHovered(value);
+  };
+  const setFocus = (value: boolean) => {
+    focusedRef.current = value;
+    setFocused(value);
+  };
   const [buttonHeight, setButtonHeight] = useState(0);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   // Sideways shift, in px, that keeps the panel inside the chart.
   const [panelShift, setPanelShift] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  // Set while Escape hands the focus back to the button, which must not reopen the panel.
+  const restoringFocus = useRef(false);
+  // Whether the panel was already showing when the pointer went down (for a mouse, whether it was
+  // pinned open), before the focus and mouse events that follow a tap or click open it. A click
+  // closes a panel that was showing and opens one that was not; judged at click time it would
+  // always see the panel the tap itself opened.
+  const shownAtPointerDown = useRef<boolean | null>(null);
+  // A press on the name or its panel is under way. The panel covers the name, so pressing it moves
+  // focus off the name (a blur) before the click; that blur is part of the press, not the focus
+  // leaving the block, and the click decides what the panel does.
+  const pressing = useRef(false);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMiddle = middleContent !== undefined && middleContent !== null;
   const interactive = !isNoData;
@@ -128,16 +153,25 @@ export function EntityInfo({
   useEffect(() => () => void (timeout.current && clearTimeout(timeout.current)), []);
   // A click opens the panel (for touch); a click outside it or Escape closes it again.
   useEffect(() => {
-    if (!open) return;
+    if (!open && !hovered && !focused) return;
     const close = () => {
       setOpen(false);
-      setHovered(false);
+      setHover(false);
+      setFocus(false);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) close();
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        close();
+        // Focus can be inside the panel, which is about to hide.
+        if (rootRef.current?.contains(document.activeElement)) {
+          restoringFocus.current = true;
+          buttonRef.current?.focus();
+          restoringFocus.current = false;
+        }
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -145,27 +179,92 @@ export function EntityInfo({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, hovered, focused]);
 
+  // The pointer enters or leaves the block.
   const enter = () => {
     if (timeout.current) clearTimeout(timeout.current);
     if (interactive) {
-      setHovered(true);
+      setHover(true);
       setTitleHover(isBenchmark ? "benchmark" : "focus");
     }
   };
   const leave = () => {
     if (timeout.current) clearTimeout(timeout.current);
-    // The needle focus is cleared at once; the chart holds it for a moment, so moving
-    // from one entity to the other never passes through "nothing focused".
-    setTitleHover(null);
+    // The needle focus is cleared at once, unless the keyboard still holds the block; the chart
+    // holds it for a moment, so moving from one entity to the other never passes through "nothing
+    // focused".
+    if (!focusedRef.current) setTitleHover(null);
     timeout.current = setTimeout(() => {
-      setHovered(false);
+      setHover(false);
       setOpen(false);
     }, 500);
   };
+  // Keyboard focus enters or leaves the block. Focus a mouse click or a tap gives the name is not
+  // this: the pointer events already handle those, and the panel must not outlive the pointer.
+  const focusIn = (target: EventTarget) => {
+    if (restoringFocus.current || !interactive) return;
+    try {
+      if (!(target as Element).matches(":focus-visible")) return;
+    } catch {
+      // A browser without :focus-visible: any focus counts.
+    }
+    if (timeout.current) clearTimeout(timeout.current);
+    setFocus(true);
+    setTitleHover(isBenchmark ? "benchmark" : "focus");
+  };
+  const focusOut = () => {
+    if (timeout.current) clearTimeout(timeout.current);
+    setFocus(false);
+    if (hoveredRef.current) return; // the pointer still holds it
+    setTitleHover(null);
+    timeout.current = setTimeout(() => setOpen(false), 500);
+  };
 
-  const showPanel = Boolean(popover) && (open || hovered) && interactive;
+  const showPanel = Boolean(popover) && (open || hovered || focused) && interactive;
+  // The open panel sits over the name, so a second tap or click lands on the panel, not the button:
+  // both run the same handlers. Links and controls inside the panel keep their own behaviour.
+  const ownsPress = (target: EventTarget) => {
+    // The name button's own children (pill, name, score) are the name; any other control is not.
+    const control = (target as Element).closest?.("a, button, input, select, textarea, summary, [role='link'], [role='button']");
+    return !control || control === buttonRef.current;
+  };
+  const pressed = (event: ReactPointerEvent<HTMLElement>) => {
+    shownAtPointerDown.current = null;
+    if (!ownsPress(event.target)) return;
+    pressing.current = true;
+    const release = () => {
+      pressing.current = false;
+      document.removeEventListener("pointerup", release);
+      document.removeEventListener("pointercancel", release);
+    };
+    document.addEventListener("pointerup", release);
+    document.addEventListener("pointercancel", release);
+    // A mouse hovers the name, which shows the panel, before it clicks: only a panel the
+    // earlier click pinned open is one to close. Touch and pen have no hover to go by.
+    shownAtPointerDown.current = event.pointerType === "mouse" ? open : showPanel;
+  };
+  const toggle = (event: ReactMouseEvent<HTMLElement>) => {
+    if (!interactive || !popover || !ownsPress(event.target)) return;
+    // Enter or Space on the name sends a click with no pointer (`detail` 0): the panel is judged as
+    // it is now. A press that never became a click leaves its snapshot behind, but only a pointer
+    // click, which always has its own press first, reads it. No timer clears it: a touch click can
+    // come well after the pointer is released.
+    const wasShown = event.detail > 0 ? (shownAtPointerDown.current ?? showPanel) : showPanel;
+    shownAtPointerDown.current = null;
+    if (wasShown) {
+      // Focus and hover would keep it open, so both are cleared.
+      setOpen(false);
+      setHover(false);
+      setFocus(false);
+      setTitleHover(null);
+    } else {
+      // Pinning it open also cancels a leave a blur scheduled on the way here.
+      if (timeout.current) clearTimeout(timeout.current);
+      setOpen(true);
+    }
+  };
+
   const scale = panelScale(isAtLeast);
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -215,12 +314,24 @@ export function EntityInfo({
         style={{ position: "relative", height: "100%", width: "100%" }}
         onMouseEnter={enter}
         onMouseLeave={leave}
+        // Keyboard focus does what hovering does: it brings the needle forward and shows the
+        // panel, whose links are then the next tab stops. Focus leaving the block hides it.
+        onFocus={(event) => focusIn(event.target)}
+        onBlur={(event) => {
+          if (pressing.current) return;
+          if (!rootRef.current?.contains(event.relatedTarget as Node | null)) focusOut();
+        }}
         role="presentation"
       >
         <button
           ref={buttonRef}
           type="button"
-          onClick={() => interactive && popover && setOpen((o) => !o)}
+          aria-expanded={popover && interactive ? showPanel : undefined}
+          aria-haspopup={popover && interactive ? "true" : undefined}
+          // With no panel the block is only text, so there is nothing to act on.
+          tabIndex={popover && interactive ? 0 : -1}
+          onPointerDown={pressed}
+          onClick={toggle}
           style={{
             all: "unset",
             boxSizing: "border-box",
@@ -312,6 +423,10 @@ export function EntityInfo({
         {popover ? (
           <div
             ref={panelRef}
+            role="group"
+            aria-label={description || label || "Details"}
+            onPointerDown={pressed}
+            onClick={toggle}
             // Shown over the entity's block, which fades out underneath. It scales down with the
             // chart, and is moved sideways when it would stick out of it.
             style={{

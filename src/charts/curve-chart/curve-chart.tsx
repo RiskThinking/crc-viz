@@ -1,3 +1,4 @@
+import { chartAriaProps, describeChart } from "../shared/accessibility";
 import {
   Chart as ChartJS,
   Legend,
@@ -40,16 +41,19 @@ ChartJS.register(
   Legend,
 );
 
-export { DEFAULT_CURVE_COLORS } from "../shared";
+;
 
 export type CurvePoint = { x: number; y: number };
+
+/** A point as `CurveSeries.points` accepts it: one with a missing coordinate (null, undefined, NaN) is skipped, and the line joins its neighbours. */
+export type CurveInputPoint = { x: number | null | undefined; y: number | null | undefined };
 
 export type CurveSeries = {
   id: string;
   label: string;
   color?: string;
   /** x is plotted on the x axis, y on the y axis. */
-  points: CurvePoint[];
+  points: readonly CurveInputPoint[];
   /** Draw the line dashed, e.g. a baseline next to a future scenario. */
   dashed?: boolean;
 };
@@ -59,6 +63,8 @@ export type CurveMarker = { x: number; label: string };
 export type CurveFontSizes = ChartFontSizes;
 
 export type CurveChartProps = {
+  /** Text alternative for screen readers. Default: a summary of the chart kind, axes and series names. */
+  ariaLabel?: string;
   series: CurveSeries[];
   /** X axis scale. Default "linear". */
   xScale?: "log" | "linear";
@@ -142,6 +148,7 @@ export function CurveChart({
   fontSizes,
   legendPosition = "top",
   colorScheme,
+  ariaLabel,
 }: CurveChartProps) {
   const scaleType = xScale;
 
@@ -159,10 +166,13 @@ export function CurveChart({
           s.color ??
           ramp?.[index] ??
           DEFAULT_CURVE_COLORS[index % DEFAULT_CURVE_COLORS.length];
-        const empty = s.points.length === 0;
+        const points = s.points.filter(
+          (p): p is { x: number; y: number } => Number.isFinite(p.x) && Number.isFinite(p.y),
+        );
+        const empty = points.length === 0;
         return {
           label: empty ? `${s.label}: No data` : s.label,
-          data: s.points,
+          data: points,
           showLine: true,
           borderColor: color,
           backgroundColor: color,
@@ -278,7 +288,12 @@ export function CurveChart({
   }, [markers, tickSize]);
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+    <div
+      style={{ position: "relative", width: "100%", height: "100%" }}
+      {...chartAriaProps(
+        ariaLabel ?? describeChart({ kind: "Line chart", subject: yTitle, by: xTitle, items: series.map((s) => s.label) }),
+      )}
+    >
       <Scatter ref={chartRef} data={data} options={options} plugins={plugins} />
     </div>
   );
