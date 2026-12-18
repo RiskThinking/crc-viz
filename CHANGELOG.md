@@ -26,13 +26,18 @@ Sizes of the library build (`dist`, before a consuming app minifies it), against
 
 | File | 0.6.0 | 1.0.0-alpha.4 |
 |---|---|---|
-| `maps.js` | 284 KB (139 KB gzipped) | 166 KB (51 KB gzipped) |
-| `charts.js` | 103 KB (29 KB gzipped) | 109 KB (31 KB gzipped) |
+| `maps.js` | 284 KB (139 KB gzipped) | 142 KB (47 KB gzipped) |
+| `charts.js` | 103 KB (29 KB gzipped) | 88 KB (27 KB gzipped) |
 
-`charts.js` is 4 KB larger than the 105 KB listed under 1.0.0-alpha.0, because of the text alternatives, the speedometer's keyboard access and its fixes.
+The library is now built with Vite 8, whose bundler (Rolldown) writes smaller output than Vite 6 did: from 166 KB to 142 KB for `maps.js` and from 109 KB to 88 KB for `charts.js`, with the same source. `charts.js` is smaller than the 105 KB listed under 1.0.0-alpha.0 for that reason, even with the text alternatives and the speedometer's keyboard access added since.
+
+### Changed
+
+- Dependencies are updated to their latest versions: `maplibre-gl` 6.22, `react-chartjs-2` 6 (still for Chart.js 4; it is ES-module only, as this package already is), `chart.js` 4.6.3, `pbf`, `d3-color`, `d3-scale` and `react-tooltip`. The peer ranges for React are unchanged.
 
 ### Internal
 
+- Development tools are updated: Vite 8 (the library build config uses its `oxc` and `rolldownOptions` settings), TypeScript 7, Vitest 5.1.2, Storybook 11 (the Docs addon replaces `addon-essentials`) and Tailwind 4.3.5, React 19.3 for development and tests, and the `@types/mapbox__vector-tile` stub is removed because `@mapbox/vector-tile` ships its own types. The package check passes on React 18 and 19 with them.
 - The package check starts Vite's dev server on the packed package (the client dependency optimizer, and a server render with the package left external) and checks that MapLibre's stylesheet is in the built CSS. `CRC_VIZ_OVERRIDES` pins transitive dependencies in its throwaway apps.
 
 ## [1.0.0-alpha.3] - 2026-12-18
