@@ -15,9 +15,19 @@ import { isValidNumber } from "./util";
 
 type State = { needleFocus: NeedleFocus };
 
-// Props that only move or restyle the needles. A change to any other prop (colours, sizes,
-// formatters, links, labels...) is part of the drawing and redraws the gauge.
-const LIVE_PROPS = new Set(["value", "value2", "needleFocus", "onNeedleHover"]);
+// Props that only move or restyle the needles, or only change a text alternative that
+// `updateReadings` rewrites in place. A change to any other prop (colours, sizes, formatters,
+// links, labels...) is part of the drawing and redraws the gauge. The aria labels follow the
+// scores, so they must not count as a redraw, or every score change would sweep from zero.
+const LIVE_PROPS = new Set([
+  "value",
+  "value2",
+  "needleFocus",
+  "onNeedleHover",
+  "svgAriaLabel",
+  "needleAriaLabel",
+  "needleAriaLabel2",
+]);
 
 const sameProp = (a: unknown, b: unknown) =>
   a === b ||
@@ -67,7 +77,7 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
       const sweepDone = performance.now() - this.animatedAt >= (this.props.needleTransitionDuration ?? 500);
       this.renderGauge(this.refs_ !== null && valuesSame && !needleAppearsOrGoes && sweepDone);
     } else {
-      this.updateReadings();
+      this.updateReadings(prevProps);
     }
   }
 
@@ -124,9 +134,13 @@ export class ReactSpeedometer extends PureComponent<GaugeProps, State> {
     });
   }
 
-  private updateReadings() {
+  private updateReadings(prevProps: GaugeProps) {
     if (!this.refs_) return;
-    this.animatedAt = performance.now();
+    // Only a changed score starts a sweep. A hover or focus change restyles the needles and must
+    // not look like a sweep in progress, or a resize just after it would sweep up from zero again.
+    if (this.props.value !== prevProps.value || this.props.value2 !== prevProps.value2) {
+      this.animatedAt = performance.now();
+    }
     // New scores change the text alternatives, and a move does not redraw the svg.
     if (this.gaugeDiv) {
       const svg = d3Select(this.gaugeDiv).select("svg");
