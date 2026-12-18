@@ -29,7 +29,7 @@ const SETTLEMENT_MAJOR_RANKS = ["r0", "r1", "r2", "r3", "r4", "r5"] as const;
 type PaintProps = Record<string, unknown>;
 
 /** Recolour a CARTO Positron style with the VELO brand colours (mutates and returns it). */
-export function applyVeloBrandStyle(
+function applyVeloBrandStyle(
   style: StyleSpecification,
 ): StyleSpecification {
   for (const layer of style.layers ?? []) {

@@ -1,6 +1,6 @@
 // Illustrative samples shared by the distribution chart stories: seeded normal
 // draws, so the stories are stable.
-export function sample(n: number, mean: number, sd: number, seed: number): number[] {
+function sample(n: number, mean: number, sd: number, seed: number): number[] {
   let state = seed;
   const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;

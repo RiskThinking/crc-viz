@@ -108,7 +108,7 @@ export type DonutChartProps = {
   onSliceClick?: (slice: DonutSlice & { value: number }) => void;
 };
 
-export const DEFAULT_DONUT_MIN_SHARE_PERCENT = 2;
+const DEFAULT_DONUT_MIN_SHARE_PERCENT = 2;
 
 const OTHERS_ID = "__others__";
 

@@ -13,7 +13,7 @@ import { isEqualInterval, legendScaleOf, type MapLayer } from "./types";
 
 const NO_VALUE = -1e29;
 
-export function colourRamp(
+function colourRamp(
   visKey: string,
   colours: readonly string[],
   min: number,
@@ -33,7 +33,7 @@ export function colourRamp(
 }
 
 /** Equal-interval classes: equal-width bins over [min, max], one per colour. */
-export function colourSteps(
+function colourSteps(
   visKey: string,
   colours: readonly string[],
   min: number,

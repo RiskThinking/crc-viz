@@ -23,7 +23,7 @@ const LEGEND_Y_PADDING = 12;
 const LEGEND_SYMBOL_WIDTH = 24;
 const LEGEND_SYMBOL_GAP = 2;
 
-export type LegendScale = "quantile" | "sequential" | "linear";
+type LegendScale = "quantile" | "sequential" | "linear";
 export type LegendStyle = "light" | "dark";
 
 type LegendScopeOption = {

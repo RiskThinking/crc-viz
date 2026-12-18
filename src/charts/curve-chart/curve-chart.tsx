@@ -41,7 +41,7 @@ ChartJS.register(
   Legend,
 );
 
-export { DEFAULT_CURVE_COLORS } from "../shared";
+;
 
 export type CurvePoint = { x: number; y: number };
 
