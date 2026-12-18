@@ -18,6 +18,7 @@ These two changes replace the worker setup of alpha.2 and alpha.3.
 ### Fixed
 
 - The map loads in Vite's dev server and in a server render with no extra configuration. The package no longer publishes a file that imports a stylesheet or Vite's `?worker&url`, which the dev server could not load when it left the package external: the optimizer failed on the worker import (`[UNLOADABLE_DEPENDENCY]`) and Node failed on `maplibre-gl.css` or on running MapLibre's worker (`self is not defined`).
+- Closing a speedometer panel by tapping or clicking works. The open panel covers the name, so the second tap landed on the panel, which did nothing; the panel now handles it like the name does, and links inside it still work. A mouse click on a name whose panel hover had opened now pins the panel open instead of closing it, and a second click closes it. Enter on the name is unchanged.
 
 ### Bundle size
 

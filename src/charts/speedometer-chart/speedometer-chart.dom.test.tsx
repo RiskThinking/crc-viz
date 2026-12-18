@@ -107,16 +107,133 @@ describe("the panel under an entity's name", () => {
   test("a real tap, which focuses and hovers the name first, opens the panel, and a second tap closes it", () => {
     render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
     const tap = () => {
-      fireEvent.pointerDown(entity());
+      fireEvent.pointerDown(entity(), { pointerType: "touch" });
       fireEvent.mouseEnter(entity().parentElement as HTMLElement);
       act(() => entity().focus());
-      fireEvent.click(entity());
+      fireEvent.click(entity(), { detail: 1 });
     };
     tap();
     expect(isShown()).toBe(true);
     tap();
     expect(isShown()).toBe(false);
     expect(entity().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("a mouse click on a name whose panel hover opened pins it open, and a second click closes it", () => {
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    const click = () => {
+      fireEvent.pointerDown(entity(), { pointerType: "mouse" });
+      fireEvent.click(entity(), { detail: 1 });
+    };
+    fireEvent.mouseEnter(entity().parentElement as HTMLElement);
+    expect(isShown()).toBe(true);
+    click();
+    expect(isShown()).toBe(true);
+    expect(entity().getAttribute("aria-expanded")).toBe("true");
+    click();
+    expect(isShown()).toBe(false);
+  });
+
+  test("once the panel covers the name, a second tap on the panel closes it, and its links still work", () => {
+    render(<SpeedometerChart focus={{ ...focus, popover: <a href="/table">Table</a> }} />);
+    const group = () => screen.getByRole("group");
+    fireEvent.pointerDown(entity(), { pointerType: "touch" });
+    fireEvent.mouseEnter(entity().parentElement as HTMLElement);
+    act(() => entity().focus());
+    fireEvent.click(entity(), { detail: 1 });
+    expect(isShown()).toBe(true);
+    const link = screen.getByRole("link", { name: "Table" });
+    fireEvent.pointerDown(link, { pointerType: "touch" });
+    fireEvent.click(link);
+    expect(isShown()).toBe(true);
+    fireEvent.pointerDown(group(), { pointerType: "touch" });
+    fireEvent.click(group(), { detail: 1 });
+    expect(isShown()).toBe(false);
+  });
+
+  test("a press that never becomes a click does not decide the next keyboard activation", () => {
+    vi.useFakeTimers();
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    fireEvent.pointerDown(entity(), { pointerType: "touch" }); // panel not showing yet
+    fireEvent.pointerUp(document); // dragged off: no click follows
+    act(() => void vi.advanceTimersByTime(10));
+    act(() => entity().focus()); // keyboard focus opens the panel
+    expect(isShown()).toBe(true);
+    fireEvent.click(entity()); // Enter: judged as it is now, so it closes
+    expect(isShown()).toBe(false);
+  });
+
+  test("a tap on the text inside the name (not the button itself) opens the panel, and a tap on the panel closes it", () => {
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    const text = screen.getByText("Acme", { selector: "button div" });
+    fireEvent.pointerDown(text, { pointerType: "touch" });
+    fireEvent.click(text, { detail: 1 });
+    expect(isShown()).toBe(true);
+    const group = screen.getByRole("group");
+    fireEvent.pointerDown(group, { pointerType: "touch" });
+    fireEvent.click(group, { detail: 1 });
+    expect(isShown()).toBe(false);
+  });
+
+  test("a touch click that arrives well after the pointer is released still sees the panel as it was at the press", () => {
+    vi.useFakeTimers();
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    fireEvent.pointerDown(entity(), { pointerType: "touch" });
+    fireEvent.pointerUp(entity(), { pointerType: "touch" });
+    act(() => void vi.advanceTimersByTime(300)); // Chrome waits to tell a tap from a long press
+    fireEvent.mouseEnter(entity().parentElement as HTMLElement);
+    act(() => entity().focus());
+    fireEvent.click(entity(), { detail: 1 });
+    expect(isShown()).toBe(true);
+  });
+
+  test("a click on the panel that focus opened pins it, and the blur that the press causes does not close it later", () => {
+    vi.useFakeTimers();
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    act(() => entity().focus());
+    expect(isShown()).toBe(true);
+    const group = screen.getByRole("group");
+    fireEvent.pointerDown(group, { pointerType: "mouse" });
+    act(() => entity().blur()); // pressing the non-focusable panel moves focus off the name
+    fireEvent.pointerUp(group, { pointerType: "mouse" });
+    fireEvent.click(group, { detail: 1 });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(isShown()).toBe(true);
+    expect(entity().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("the pointer passing over and leaving does not hide a panel that keyboard focus holds", () => {
+    vi.useFakeTimers();
+    render(<SpeedometerChart focus={{ ...focus, popover: <a href="/table">Table</a> }} />);
+    act(() => entity().focus());
+    expect(isShown()).toBe(true);
+    const root = entity().parentElement as HTMLElement;
+    fireEvent.mouseEnter(root);
+    fireEvent.mouseLeave(root);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(isShown()).toBe(true);
+    act(() => screen.getByRole("link", { name: "Table" }).focus());
+    expect(isShown()).toBe(true);
+  });
+
+  test("focus leaving does not hide a panel the pointer still holds", () => {
+    vi.useFakeTimers();
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    fireEvent.mouseEnter(entity().parentElement as HTMLElement);
+    act(() => entity().focus());
+    act(() => entity().blur());
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(isShown()).toBe(true);
+  });
+
+  test("focus that a mouse click or tap gives the name (not :focus-visible) does not hold the panel open", () => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+      return selector === ":focus-visible" ? false : matches.call(this, selector);
+    });
+    render(<SpeedometerChart focus={{ ...focus, popover: panel }} />);
+    act(() => entity().focus());
+    expect(isShown()).toBe(false);
   });
 
   test("Enter on the focused name closes the panel that focus opened", () => {
