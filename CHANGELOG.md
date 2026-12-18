@@ -6,6 +6,19 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [1.0.0-alpha.3] - 2026-12-18
+
+### Fixed
+
+- `import "@climateriskcommons/crc-viz/maps/vite"` can no longer be dropped from a production build. The package's `sideEffects` list named the removed `setup-worker.ts` and not the new helper, so a bundler could remove the import and leave MapLibre without its worker.
+- A new score on the `SpeedometerChart` moves the needle from where it was. The score-driven text alternatives were counted as a change to the drawing, which rebuilt the gauge and swept the needle up from zero.
+- A hover or focus change on the `SpeedometerChart` no longer counts as a sweep in progress, so a resize just after it keeps the needles in place instead of sweeping them from zero again.
+- A second tap on a `SpeedometerChart` entity's name closes its panel. Focus and hover, which a tap also triggers, were holding it open.
+
+### Internal
+
+- The package check also fails when the built Vite app never passes the MapLibre worker URL to MapLibre.
+
 ## [1.0.0-alpha.2] - 2026-12-17
 
 ### Breaking changes
@@ -149,6 +162,7 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[1.0.0-alpha.3]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.3
 [1.0.0-alpha.2]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.2
 [1.0.0-alpha.1]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.1
 [1.0.0-alpha.0]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.0
