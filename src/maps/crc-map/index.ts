@@ -14,4 +14,5 @@ export type {
   MapLayerTooltip,
 } from "./types";
 export type { MapLayerType } from "./layer-types";
-export { CLIMATE_RISK_COLOURS, IMPACT_CLIMATE_RISK_COLOURS } from "./crc-defaults";
+export { CLIMATE_RISK_COLOURS, HAZARD_COLOURS, IMPACT_CLIMATE_RISK_COLOURS } from "../../shared/colours";
+export type { HazardColourName } from "../../shared/colours";

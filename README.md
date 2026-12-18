@@ -412,7 +412,7 @@ An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, need
 | `focus` | `SpeedometerEntity` | The first entity (required), with the black needle. |
 | `benchmark` | `SpeedometerEntity \| null` | A second entity, with the teal needle. Without one, the gauge has a single needle and `middleLabel` moves above the focus entity. |
 | `middleLabel` | `ReactNode` | Text between the two entities, e.g. `"2050 HORIZON"`. |
-| `segmentColors` | `string[]` | The ten segment colours, low to high. Default: the green to red risk ramp. `CLIMATE_RISK_COLOURS` (the default) and `IMPACT_CLIMATE_RISK_COLOURS`, the pale to dark red ramp used for impact scores, are exported from `/charts` and `/maps`. |
+| `segmentColors` | `string[]` | The ten segment colours, low to high. Default: the green to red risk ramp. `CLIMATE_RISK_COLOURS` (the default) and `IMPACT_CLIMATE_RISK_COLOURS`, the pale to dark red ramp used for impact scores, are exported (see [Colours](#colours)). |
 | `segmentValueFormatter` | `(value: string) => string \| number` | Text of each tick label. Default `"0%"` to `"100%"`. |
 | `focusNeedleColor`, `benchmarkNeedleColor` | `string` | Needle colours. Defaults black and `#00ABCD`. |
 | `showTooltip` | `boolean` | Show a tooltip over each needle. Default `true`. |
@@ -425,6 +425,24 @@ An entity is `{ label?, description?, value, tooltip?, analysis?, popover?, need
 | `ariaLabel` | `string` | Text alternative of the gauge for screen readers. Default: the name and score of each entity, e.g. `Speedometer. Focus Acme: 62%. Benchmark Peers: 48%.` |
 
 `analysis` turns on Velo's hover panel: `{ hrefs: { table?, distribution?, attribution? }, onSelect? }` shows the table, bar-chart and donut icons, which grow and darken on hover, with a caption ("Choose Analysis", then "Table View" and so on) naming the one under the cursor. An icon with no href is left out. A router app passes `onSelect` to navigate itself (the link is then not followed); otherwise the links work as plain anchors. `popover` replaces that panel with your own content. The chart has no router or app state of its own. The gauge is derived from [react-d3-speedometer](https://github.com/palerdot/react-d3-speedometer) (MIT; licence in `src/charts/speedometer-chart/gauge/`).
+
+## Colours
+
+The colour ramps the library uses are exported from both `/charts` and `/maps` (the same arrays from either), so your own charts and UI can match them:
+
+| Export | Colours | Use |
+|---|---|---|
+| `CLIMATE_RISK_COLOURS` | 10, green to red | Risk scores and values. The speedometer's default `segmentColors`, and the map's default for risk values. |
+| `IMPACT_CLIMATE_RISK_COLOURS` | 10, pale to dark red | Impact scores and values. |
+| `HAZARD_COLOURS` | 5 ramps of 7, light to dark | The map's ramp for a hazard: `default` (blue), `wind`, `frostFreezeThaw`, `cyclone` and `heatFire`. The `HazardColourName` type is the union of these keys. |
+
+```ts
+import { CLIMATE_RISK_COLOURS, HAZARD_COLOURS } from "@climateriskcommons/crc-viz/charts";
+
+<SpeedometerChart segmentColors={[...HAZARD_COLOURS.heatFire]} ... />
+```
+
+The arrays are read-only; copy one (`[...HAZARD_COLOURS.wind]`) to pass it as `segmentColors` or a layer's `colorScheme`. Which hazard uses which ramp is not exported.
 
 ## Versioning
 

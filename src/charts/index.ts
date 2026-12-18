@@ -11,7 +11,9 @@ export type { RidgelineChartProps } from "./ridgeline-chart";
 export { DonutChart } from "./donut-chart";
 export type { DonutChartProps, DonutFontSizes, DonutSlice } from "./donut-chart";
 export type { DistributionSeries, ReferenceLine } from "./shared";
-export { SpeedometerChart, CLIMATE_RISK_COLOURS, IMPACT_CLIMATE_RISK_COLOURS } from "./speedometer-chart";
+export { SpeedometerChart } from "./speedometer-chart";
+export { CLIMATE_RISK_COLOURS, HAZARD_COLOURS, IMPACT_CLIMATE_RISK_COLOURS } from "../shared/colours";
+export type { HazardColourName } from "../shared/colours";
 export type {
   AnalysisView,
   SpeedometerAnalysis,
