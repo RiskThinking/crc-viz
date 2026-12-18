@@ -103,7 +103,11 @@ createRoot(document.getElementById("root")).render([
   const files = readdirSync(assets);
   const css = files.filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(assets, f), "utf8")).join("\n");
   if (!css.includes("--color-panel-dark")) fail("The built CSS lacks the map's Tailwind tokens (tailwind-tokens.css did not apply).");
-  if (!files.some((f) => /maplibre-gl-worker/.test(f))) fail("The MapLibre worker was not emitted as an asset.");
+  const workerFile = files.find((f) => /maplibre-gl-worker/.test(f));
+  if (!workerFile) fail("The MapLibre worker was not emitted as an asset.");
+  // A side-effect-only import can be tree-shaken away, leaving the asset emitted but never given to MapLibre.
+  const js = files.filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(assets, f), "utf8")).join("\n");
+  if (workerFile && !js.includes(workerFile)) fail("The built app never passes the MapLibre worker URL to MapLibre (the maps/vite import was dropped).");
 
   step("Server-render every chart and the map, through Vite's SSR build, as a framework would");
   writeFileSync(

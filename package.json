@@ -10,7 +10,8 @@
   },
   "sideEffects": [
     "**/*.css",
-    "./src/maps/crc-map/setup-worker.ts"
+    "./dist/maps-vite.js",
+    "./src/maps/vite.ts"
   ],
   "exports": {
     "./charts": {
