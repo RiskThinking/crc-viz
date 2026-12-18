@@ -6,6 +6,8 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+## [1.0.0-alpha.5] - 2026-12-18
+
 ### Added
 
 - `HAZARD_COLOURS` (the map's five seven-colour hazard ramps: `default`, `wind`, `frostFreezeThaw`, `cyclone`, `heatFire`) and the `HazardColourName` type are exported from `/charts` and `/maps`, next to `CLIMATE_RISK_COLOURS` and `IMPACT_CLIMATE_RISK_COLOURS`, so apps can match the map's colours. All three now have one definition, shared by both entries. The README has a "Colours" section.
@@ -18,10 +20,11 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 Sizes of the library build (`dist`, before a consuming app minifies it), against 0.6.0.
 
-| File | 0.6.0 | Unreleased |
+| File | 0.6.0 | 1.0.0-alpha.5 |
 |---|---|---|
 | `maps.js` | 284 KB (139 KB gzipped) | 141 KB (47 KB gzipped) |
 | `charts.js` | 103 KB (29 KB gzipped) | 88 KB (27 KB gzipped) |
+| shared chunk (colour schemes, tooltip theme and the exported colour ramps), loaded by both | 3 KB (1 KB gzipped) | 4 KB (1.4 KB gzipped) |
 
 The library is now built with Vite 8, whose bundler (Rolldown) writes smaller output than Vite 6 did: from 166 KB to 141 KB for `maps.js` and from 109 KB to 88 KB for `charts.js` in alpha.4, with the same source. `charts.js` is smaller than the 105 KB listed under 1.0.0-alpha.0 for that reason, even with the text alternatives and the speedometer's keyboard access added since.
 
@@ -220,6 +223,7 @@ Sizes of the library build (`dist`, before a consuming app minifies it). All dep
 - README: new sections for the distribution charts and the new props, and the unit-on-axis rule.
 - Storybook: one story per distribution chart so its controls show, autodocs enabled, docs scrolling fixed, maps rendered in iframes, and neutral sample data and names in all chart stories.
 
+[1.0.0-alpha.5]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.5
 [1.0.0-alpha.4]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.4
 [1.0.0-alpha.3]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.3
 [1.0.0-alpha.2]: https://github.com/RiskThinking/crc-viz/releases/tag/v1.0.0-alpha.2
