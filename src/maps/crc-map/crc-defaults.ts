@@ -16,95 +16,16 @@ import {
   MdWbSunny,
   MdWater,
 } from "react-icons/md";
+import { CLIMATE_RISK_COLOURS, HAZARD_COLOURS, IMPACT_CLIMATE_RISK_COLOURS } from "../../shared/colours";
 import type { FieldInfo, LegendScaleKind, MapLayerStyle } from "./types";
 
-const RISK_COLOURS = [
-  "#5b8f1f",
-  "#67a432",
-  "#8bc34c",
-  "#b2dd80",
-  "#fde064",
-  "#f8c654",
-  "#e99643",
-  "#cc5b38",
-  "#b93e32",
-  "#ad2927",
-] as const;
-
-const IMPACT_RISK_COLOURS = [
-  "#fed6c3",
-  "#feba9a",
-  "#fa9b75",
-  "#fc845f",
-  "#fb5b37",
-  "#ef3b2c",
-  "#e41d24",
-  "#cb181d",
-  "#a50f15",
-  "#67000d",
-] as const;
-
-export const CLIMATE_RISK_COLOURS: readonly string[] = Object.freeze([
-  ...RISK_COLOURS,
-]);
-
-export const IMPACT_CLIMATE_RISK_COLOURS: readonly string[] = Object.freeze([
-  ...IMPACT_RISK_COLOURS,
-]);
+export { CLIMATE_RISK_COLOURS, IMPACT_CLIMATE_RISK_COLOURS };
 
 /**
  * Defaults for RTAI-generated archives, so a layer renders sensibly without
  * styling props. Edit this file to teach the map about a new kind of field.
  */
 
-/** Risk-factor ramps, copied from Visual Eyes (`HAZARD_COLOURS`). */
-const HAZARD_COLOURS = {
-  default: [
-    "#C4DFEE",
-    "#6DAED5",
-    "#4A98C9",
-    "#2F7FBC",
-    "#1764AB",
-    "#094A91",
-    "#08306B",
-  ],
-  wind: [
-    "#D6CCE0",
-    "#BD9DDD",
-    "#A47BCC",
-    "#905DC0",
-    "#7B40B5",
-    "#62328F",
-    "#48256A",
-  ],
-  frostFreezeThow: [
-    "#CDEEF4",
-    "#94E0F0",
-    "#5ED1E8",
-    "#29C2E0",
-    "#189AB4",
-    "#087186",
-    "#04414E",
-  ],
-  cyclone: [
-    "#E4DFDD",
-    "#C3B4AC",
-    "#A99489",
-    "#8E7467",
-    "#766156",
-    "#5F4D45",
-    "#4C382F",
-  ],
-  heatFire: [
-    "#F2E5D9",
-    "#F6BD98",
-    "#EF834D",
-    "#EC5C27",
-    "#CE3812",
-    "#A72511",
-    "#81160E",
-  ],
-} as const satisfies Record<string, readonly string[]>;
 
 /**
  * Candidate fills for point layers: saturated mid-tones that read on a light
@@ -125,11 +46,11 @@ export const POINT_COLOURS: readonly string[] = [
  * hazard states its family once instead of repeating them.
  */
 const FAMILIES = {
-  cold: { icon: MdAcUnit, colour: HAZARD_COLOURS.frostFreezeThow },
-  cold_spell: { icon: MdSevereCold, colour: HAZARD_COLOURS.frostFreezeThow },
+  cold: { icon: MdAcUnit, colour: HAZARD_COLOURS.frostFreezeThaw },
+  cold_spell: { icon: MdSevereCold, colour: HAZARD_COLOURS.frostFreezeThaw },
   freezethaw: {
     icon: MdDeviceThermostat,
-    colour: HAZARD_COLOURS.frostFreezeThow,
+    colour: HAZARD_COLOURS.frostFreezeThaw,
   },
   cyclone: { icon: MdCyclone, colour: HAZARD_COLOURS.cyclone },
   fire: { icon: MdLocalFireDepartment, colour: HAZARD_COLOURS.heatFire },

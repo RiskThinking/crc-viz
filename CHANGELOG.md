@@ -6,6 +6,10 @@ Releases before 0.5.0 are listed on the [GitHub Releases](https://github.com/Ris
 
 ## [Unreleased]
 
+### Added
+
+- `HAZARD_COLOURS` (the map's five seven-colour hazard ramps: `default`, `wind`, `frostFreezeThaw`, `cyclone`, `heatFire`) and the `HazardColourName` type are exported from `/charts` and `/maps`, next to `CLIMATE_RISK_COLOURS` and `IMPACT_CLIMATE_RISK_COLOURS`, so apps can match the map's colours. All three now have one definition, shared by both entries. The README has a "Colours" section.
+
 ### Fixed
 
 - Closing a speedometer panel by tapping or clicking works. The open panel covers the name, so the second tap landed on the panel, which did nothing; the panel now handles it like the name does, and links inside it still work. A mouse click on a name whose panel hover had opened now pins the panel open instead of closing it, and a second click closes it. Enter on the name is unchanged.
@@ -16,10 +20,10 @@ Sizes of the library build (`dist`, before a consuming app minifies it), against
 
 | File | 0.6.0 | Unreleased |
 |---|---|---|
-| `maps.js` | 284 KB (139 KB gzipped) | 142 KB (47 KB gzipped) |
+| `maps.js` | 284 KB (139 KB gzipped) | 141 KB (47 KB gzipped) |
 | `charts.js` | 103 KB (29 KB gzipped) | 88 KB (27 KB gzipped) |
 
-The library is now built with Vite 8, whose bundler (Rolldown) writes smaller output than Vite 6 did: from 166 KB to 142 KB for `maps.js` and from 109 KB to 88 KB for `charts.js` in alpha.4, with the same source. `charts.js` is smaller than the 105 KB listed under 1.0.0-alpha.0 for that reason, even with the text alternatives and the speedometer's keyboard access added since.
+The library is now built with Vite 8, whose bundler (Rolldown) writes smaller output than Vite 6 did: from 166 KB to 141 KB for `maps.js` and from 109 KB to 88 KB for `charts.js` in alpha.4, with the same source. `charts.js` is smaller than the 105 KB listed under 1.0.0-alpha.0 for that reason, even with the text alternatives and the speedometer's keyboard access added since.
 
 ### Changed
 
